@@ -1,6 +1,7 @@
 
 from datetime import date
 import os
+import re
 
 from flask import Flask, render_template_string, request, redirect, url_for
 from flask_sqlalchemy import SQLAlchemy
@@ -38,6 +39,18 @@ login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = "login"
 login_manager.login_message = "Debes iniciar sesión para acceder."
+
+def correo_valido(correo):
+    patron = r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$"
+
+    if not re.fullmatch(patron, correo):
+        return False
+
+    if ".." in correo:
+        return False
+
+    return True
+
 # Modelo de organizaciones
 class Organizacion(db.Model):
     __tablename__ = "organizacion"
@@ -565,6 +578,9 @@ def panel_admin():
 
             if not nombre or not correo or not contrasena:
                 mensaje = "Debes completar todos los campos."
+
+            elif not correo_valido(correo):
+                mensaje = "Debes ingresar un correo electrónico válido."
 
             elif len(contrasena) < 10:
                 mensaje = "La contraseña debe tener al menos 10 caracteres."

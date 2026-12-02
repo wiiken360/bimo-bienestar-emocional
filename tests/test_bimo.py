@@ -391,3 +391,66 @@ def test_pagina_principal_redirige_sin_sesion(cliente):
 
     assert respuesta.status_code == 302
     assert "/login" in respuesta.location
+
+def test_administrador_no_puede_crear_usuario_con_correo_invalido(cliente):
+    cliente.post(
+        "/login",
+        data={
+            "correo": "admin@test.cl",
+            "contrasena": "AdminPrueba123"
+        }
+    )
+
+    respuesta = cliente.post(
+        "/admin",
+        data={
+            "accion": "crear_usuario",
+            "nombre_usuario": "Carlos Usuario",
+            "correo": "carlosu@cl",
+            "contrasena": "Contrasena123",
+            "rol": "trabajador",
+            "organizacion_id": "1"
+        },
+        follow_redirects=True
+    )
+
+    assert respuesta.status_code == 200
+    assert b"Debes ingresar un correo electr" in respuesta.data
+
+    usuario = Usuario.query.filter_by(
+        correo="carlosu@cl"
+    ).first()
+
+    assert usuario is None
+
+def test_administrador_puede_crear_usuario_con_correo_valido(cliente):
+    cliente.post(
+        "/login",
+        data={
+            "correo": "admin@test.cl",
+            "contrasena": "AdminPrueba123"
+        }
+    )
+
+    respuesta = cliente.post(
+        "/admin",
+        data={
+            "accion": "crear_usuario",
+            "nombre_usuario": "Carlos Usuario",
+            "correo": "carlos@gmail.com",
+            "contrasena": "Contrasena123",
+            "rol": "trabajador",
+            "organizacion_id": "1"
+        },
+        follow_redirects=True
+    )
+
+    assert respuesta.status_code == 200
+    assert b"Usuario creado correctamente" in respuesta.data
+
+    usuario = Usuario.query.filter_by(
+        correo="carlos@gmail.com"
+    ).first()
+
+    assert usuario is not None
+    assert usuario.rol == "trabajador"
