@@ -165,7 +165,11 @@ LOGIN_PAGINA = """
 </head>
 <body>
     <div class="tarjeta">
-        <div class="mascota">🐻</div>
+<div class="mascota">
+    <img src="{{ url_for('static', filename='img/bimo/bimo_calma.png') }}"
+         alt="Bimo"
+         style="width: 110px; height: 110px; object-fit: contain;">
+</div>
         <h2>¡Bienvenido a Bimo!</h2>
         <p>Ingresa a tu espacio de bienestar emocional.</p>
 
@@ -240,7 +244,12 @@ PANEL_ADMIN = """
 <body>
 <div class="contenedor">
 
-    <h1>🐻 Panel de administración Bimo</h1>
+<h1>
+    <img src="{{ url_for('static', filename='img/bimo/bimo_calma.png') }}"
+         alt="Bimo"
+         style="width: 45px; vertical-align: middle;">
+    Panel de administración Bimo
+</h1>
     <p>Bienvenido/a, {{ usuario.nombre }}.</p>
 
     <div class="tarjeta">
@@ -346,157 +355,1129 @@ PANEL_ADMIN = """
 </body>
 </html>
 """
+
 PAGINA = """
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bimo | Bienestar emocional</title>
+    <title>Bimo | Mi espacio emocional</title>
+
+    
+
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
+            margin: 0;
             font-family: Arial, sans-serif;
             background: #eef5ff;
             color: #293653;
-            text-align: center;
-            padding: 30px 15px;
         }
+
+        /* Menú lateral */
+        .menu-lateral {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 245px;
+            height: 100vh;
+            background: white;
+            padding: 28px 18px;
+            box-shadow: 4px 0 18px #cbd7e840;
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+        }
+
+        .logo {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .logo-mascota {
+            font-size: 55px;
+        }
+
+        .logo h2 {
+            margin: 5px 0;
+            color: #5275d5;
+        }
+
+        .logo p {
+            font-size: 13px;
+            color: #7b879d;
+            margin: 5px 0;
+        }
+
+        .nav-boton {
+            width: 100%;
+            padding: 14px;
+            margin: 5px 0;
+            border: none;
+            border-radius: 12px;
+            background: transparent;
+            color: #53617a;
+            text-align: left;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .nav-boton:hover {
+            background: #f0f4ff;
+        }
+
+        .nav-boton.activo {
+            background: #e7edff;
+            color: #4568c5;
+            font-weight: bold;
+        }
+
+        .cerrar-sesion {
+            margin-top: auto;
+            padding: 13px;
+            text-align: center;
+            color: #63759c;
+            text-decoration: none;
+            border-radius: 12px;
+        }
+
+        .cerrar-sesion:hover {
+            background: #f4f6fb;
+        }
+
+        /* Contenido principal */
+        .contenido {
+            margin-left: 245px;
+            padding: 35px;
+            min-height: 100vh;
+        }
+
+        .encabezado {
+            margin-bottom: 28px;
+        }
+
+        .encabezado h1 {
+            margin: 0 0 8px;
+            font-size: 28px;
+        }
+
+        .encabezado p {
+            color: #71809a;
+            margin: 0;
+        }
+
+        .seccion {
+            display: none;
+            animation: aparecer 0.25s ease;
+        }
+
+        .seccion.activa {
+            display: block;
+        }
+
+        @keyframes aparecer {
+            from {
+                opacity: 0;
+                transform: translateY(5px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
         .tarjeta {
             background: white;
-            max-width: 480px;
-            margin: 25px auto;
-            padding: 25px;
-            border-radius: 24px;
-            box-shadow: 0 8px 25px #cbd7e8;
+            max-width: 850px;
+            padding: 28px;
+            margin-bottom: 24px;
+            border-radius: 20px;
+            box-shadow: 0 8px 25px #cbd7e840;
         }
-        .mascota { font-size: 85px; }
-        button {
+
+        .bienvenida {
+            text-align: center;
+            max-width: 650px;
+        }
+
+        .mascota {
+            font-size: 85px;
+        }
+
+        .bienvenida h2 {
+            color: #5275d5;
+        }
+
+        .formulario {
+            margin-top: 25px;
+        }
+
+        .formulario label {
+            display: block;
+            margin: 18px 0 8px;
+            font-weight: bold;
+        }
+
+        .formulario select {
+            width: 100%;
+            max-width: 350px;
+            padding: 12px;
+            border: 1px solid #ccd5e5;
+            border-radius: 10px;
+            background: white;
+            font-size: 15px;
+        }
+
+        .boton-principal {
             background: #6387e8;
             color: white;
             border: none;
             border-radius: 12px;
-            padding: 12px 18px;
-            margin: 5px;
+            padding: 13px 22px;
+            margin-top: 22px;
             cursor: pointer;
             font-size: 15px;
         }
-        button:hover { background: #4568c5; }
-        select {
-            padding: 10px;
-            border-radius: 10px;
-            margin: 8px;
-            font-size: 15px;
+
+        .boton-principal:hover {
+            background: #4568c5;
         }
+
+        .mensaje {
+            margin-top: 20px;
+            padding: 14px;
+            background: #edf5ff;
+            border-radius: 12px;
+            line-height: 1.5;
+        }
+
+        .grafico {
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            height: 220px;
+            padding: 20px 5px;
+            overflow-x: auto;
+        }
+
+        .barra-contenedor {
+            flex: 1;
+            min-width: 35px;
+            text-align: center;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+
+        .barra-espacio {
+            height: 145px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .barra {
+            width: 70%;
+            min-width: 18px;
+            background: #6485ee;
+            border-radius: 7px 7px 0 0;
+        }
+
+        .nota {
+            color: #65718a;
+            font-size: 13px;
+        }
+
         .registro {
             background: #f4f7ff;
-            padding: 12px;
+            padding: 16px;
             border-radius: 12px;
-            margin: 10px 0;
+            margin: 12px 0;
+            line-height: 1.7;
         }
-        .nota { color: #65718a; font-size: 13px; }
+
+        .sin-registros {
+            color: #71809a;
+            padding: 20px 0;
+        }
+
+        @media (max-width: 700px) {
+            .menu-lateral {
+                width: 100%;
+                height: auto;
+                position: relative;
+                padding: 15px;
+            }
+
+            .logo {
+                margin-bottom: 12px;
+            }
+
+            .logo-mascota {
+                font-size: 38px;
+            }
+
+            .logo h2 {
+                display: inline-block;
+                margin-left: 8px;
+            }
+
+            .logo p {
+                display: none;
+            }
+
+            .nav-boton {
+                width: auto;
+                margin: 3px;
+                padding: 10px;
+                font-size: 13px;
+                text-align: center;
+            }
+
+            .navegacion {
+                display: flex;
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+
+            .cerrar-sesion {
+                margin-top: 10px;
+            }
+
+            .contenido {
+                margin-left: 0;
+                padding: 22px 15px;
+            }
+
+            .encabezado h1 {
+                font-size: 23px;
+            }
+
+            .tarjeta {
+                padding: 20px;
+            }
+        }
+            /* Mascota virtual Bimo */
+        .bimo-flotante {
+            position: fixed;
+            right: 25px;
+            bottom: 20px;
+            z-index: 1000;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .bimo-flotante .bimo-personaje {
+            font-size: 75px;
+            display: inline-block;
+            animation: respirar 2.5s ease-in-out infinite;
+            filter: drop-shadow(0 5px 5px #00000020);
+        }
+        .bimo-flotante img.bimo-personaje {
+    width: 110px;
+    height: 110px;
+    object-fit: contain;
+}
+        /* Reacciones y movimientos de Bimo */
+#personajeBimo.bimo-feliz {
+    animation: bimoFeliz 0.8s ease-in-out;
+}
+
+#personajeBimo.bimo-triste {
+    animation: bimoTriste 1.2s ease-in-out;
+}
+
+#personajeBimo.bimo-estres {
+    animation: bimoEstres 1s ease-in-out;
+}
+
+#personajeBimo.bimo-enojo {
+    animation: bimoEnojo 0.8s ease-in-out;
+}
+
+@keyframes bimoFeliz {
+    0%, 100% { transform: translateY(0) rotate(0); }
+    30% { transform: translateY(-22px) rotate(-12deg); }
+    60% { transform: translateY(-10px) rotate(12deg); }
+}
+
+@keyframes bimoTriste {
+    0%, 100% { transform: rotate(0); }
+    50% { transform: rotate(-12deg) translateY(8px); }
+}
+
+@keyframes bimoEstres {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    50% { transform: translateX(5px); }
+    75% { transform: translateX(-3px); }
+}
+
+@keyframes bimoEnojo {
+    0%, 100% { transform: rotate(0); }
+    25% { transform: rotate(-15deg); }
+    50% { transform: rotate(15deg); }
+    75% { transform: rotate(-8deg); }
+}
+        .bimo-flotante:hover .bimo-personaje {
+            animation: saltito 0.5s ease;
+        }
+
+        .bimo-etiqueta {
+            background: white;
+            color: #5275d5;
+            padding: 7px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 13px;
+            box-shadow: 0 3px 12px #00000018;
+        }
+
+        @keyframes respirar {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-6px) scale(1.04); }
+        }
+
+        @keyframes saltito {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        /* Ventana de conversación */
+        .ventana-bimo {
+            position: fixed;
+            right: 25px;
+            bottom: 125px;
+            width: 350px;
+            max-width: calc(100vw - 30px);
+            height: 480px;
+            max-height: calc(100vh - 160px);
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 8px 35px #29365335;
+            z-index: 999;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .ventana-bimo.abierta {
+            display: flex;
+            animation: aparecerBimo 0.25s ease;
+        }
+
+        @keyframes aparecerBimo {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .cabecera-bimo {
+            background: #6387e8;
+            color: white;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .cabecera-bimo h3 {
+            margin: 0;
+        }
+
+        .cabecera-bimo button {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 23px;
+            cursor: pointer;
+        }
+
+        .mensajes-bimo {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            background: #f5f7ff;
+        }
+
+        .mensaje-bimo {
+            background: white;
+            padding: 12px;
+            border-radius: 14px;
+            margin-bottom: 12px;
+            max-width: 90%;
+            line-height: 1.5;
+            font-size: 14px;
+            box-shadow: 0 2px 5px #00000008;
+        }
+
+        .mensaje-usuario {
+            background: #e3ebff;
+            margin-left: auto;
+        }
+
+        .opciones-bimo {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .opcion-bimo {
+            background: white;
+            border: 1px solid #d7e1fa;
+            color: #4568c5;
+            border-radius: 12px;
+            padding: 10px;
+            text-align: left;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .opcion-bimo:hover {
+            background: #eaf0ff;
+        }
+
+        .entrada-bimo {
+            display: flex;
+            gap: 8px;
+            padding: 12px;
+            border-top: 1px solid #e5eaf5;
+        }
+
+        .entrada-bimo input {
+            flex: 1;
+            min-width: 0;
+            border: 1px solid #ccd5e5;
+            border-radius: 20px;
+            padding: 11px;
+            outline: none;
+        }
+
+        .entrada-bimo button {
+            background: #6387e8;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 42px;
+            height: 42px;
+            cursor: pointer;
+            font-size: 17px;
+        }
+
+        @media (max-width: 450px) {
+            .ventana-bimo {
+                right: 15px;
+                bottom: 110px;
+                width: calc(100vw - 30px);
+            }
+
+            .bimo-flotante {
+                right: 12px;
+                bottom: 10px;
+            }
+
+            .bimo-flotante .bimo-personaje {
+                font-size: 62px;
+            }
+        }
+
+/* Ajustes para aprovechar mejor la pantalla de inicio */
+#seccion-inicio .encabezado {
+    margin-bottom: 16px;
+}
+
+#seccion-inicio .encabezado h1 {
+    font-size: 26px;
+}
+
+#seccion-inicio .tarjeta.bienvenida {
+    padding: 16px 24px;
+    margin-bottom: 0;
+}
+
+#seccion-inicio .mascota {
+    font-size: 68px;
+    line-height: 1;
+}
+
+#seccion-inicio .bienvenida h2 {
+    margin: 8px 0;
+}
+
+#seccion-inicio .bienvenida > p {
+    margin: 8px 0;
+}
+
+#seccion-inicio .formulario {
+    margin-top: 12px;
+}
+
+#seccion-inicio .formulario label {
+    margin: 10px 0 5px;
+}
+
+#seccion-inicio .formulario select {
+    padding: 9px;
+}
+
+#seccion-inicio .boton-principal {
+    margin-top: 14px;
+    padding: 11px 22px;
+}
+.logo-mascota img {
+    width: 75px;
+    height: 75px;
+    object-fit: contain;
+}
+
     </style>
 </head>
+
 <body>
-    <h1>Mi espacio emocional</h1>
 
-    <div class="tarjeta">
-        <div class="mascota">🐻</div>
-        <h2>¡Hola! Soy Bimo</h2>
-        <p>Estoy aquí para acompañarte.</p>
-        <p><strong>¿Cómo te sientes hoy?</strong></p>
+    <!-- MENÚ LATERAL -->
+    <aside class="menu-lateral">
 
-        <form method="POST">
-            <label for="puntuacion">Tu nivel de bienestar:</label>
-            <br>
-            <select name="puntuacion" id="puntuacion" required>
-                <option value="">Elige del 1 al 5</option>
-                <option value="1">1 - Muy bajo</option>
-                <option value="2">2 - Bajo</option>
-                <option value="3">3 - Intermedio</option>
-                <option value="4">4 - Bueno</option>
-                <option value="5">5 - Muy bueno</option>
-            </select>
+        <div class="logo">
+<div class="logo-mascota">
+    <img src="{{ url_for('static', filename='img/bimo/bimo_calma.png') }}"
+         alt="Bimo">
+</div>
+            <h2>Bimo</h2>
+            <p>Tu espacio de bienestar</p>
+        </div>
 
-            <br>
+        <nav class="navegacion">
+            <button class="nav-boton activo"
+                    onclick="mostrarSeccion('inicio', this)">
+                🏠 Inicio
+            </button>
 
-            <label for="emocion">Selecciona una emoción:</label>
-            <br>
-            <select name="emocion" id="emocion" required>
-                <option value="">Elige una emoción</option>
-                <option value="alegria">😊 Alegría</option>
-                <option value="tristeza">😔 Tristeza</option>
-                <option value="estres">😣 Estrés</option>
-                <option value="enojo">😠 Enojo</option>
-                <option value="miedo">😨 Miedo</option>
-                <option value="calma">😌 Calma</option>
-                <option value="confusion">🤔 No sé qué siento</option>
-            </select>
+            <button class="nav-boton"
+                    onclick="mostrarSeccion('evolucion', this)">
+                📊 Mi evolución
+            </button>
 
-            <br>
-            <button type="submit">Guardar mi registro</button>
-        </form>
+            <button class="nav-boton"
+                    onclick="mostrarSeccion('historial', this)">
+                📅 Mi historial
+            </button>
+        </nav>
 
-        {% if mensaje %}
-            <p><strong>{{ mensaje }}</strong></p>
-            <p>{{ consejo }}</p>
-        {% endif %}
-    </div>
+        <a class="cerrar-sesion"
+           href="{{ url_for('logout') }}">
+            ↪ Cerrar sesión
+        </a>
 
-    <div class="tarjeta">
-        <h2>Mis registros recientes</h2>
+    </aside>
 
-        {% if registros %}
-        <div class="tarjeta">
-    <h3>📊 Mi evolución de bienestar</h3>
 
-    <div style="display: flex; align-items: flex-end; gap: 12px;
-                height: 180px; padding: 15px 5px;">
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="contenido">
 
-        {% for registro in registros|reverse %}
-        <div style="flex: 1; text-align: center; height: 100%;
-                    display: flex; flex-direction: column;
-                    justify-content: flex-end;">
+        <!-- SECCIÓN INICIO -->
+        <section id="seccion-inicio" class="seccion activa">
 
-            <strong>{{ registro.puntuacion }}/5</strong>
+            <div class="encabezado">
+                <h1>Mi espacio emocional</h1>
+                <p>Un espacio para reconocer y cuidar tu bienestar.</p>
+            </div>
 
-            <div style="height: 120px; display: flex;
-                        align-items: flex-end; justify-content: center;">
+            <div class="tarjeta bienvenida">
 
-                <div style="width: 70%; height: {{ registro.puntuacion * 20 }}%;
-                            background: #6485ee; border-radius: 7px 7px 0 0;">
-                </div>
+<div class="mascota">
+    <img id="bimoInicio"
+         src="{{ url_for('static', filename='img/bimo/bimo_calma.png') }}"
+         alt="Bimo"
+         style="width: 150px; height: 150px; object-fit: contain;">
+</div>
+
+                <h2>¡Hola! Soy Bimo</h2>
+
+                <p>Estoy aquí para acompañarte.</p>
+
+                <p><strong>¿Cómo te sientes hoy?</strong></p>
+
+                <form method="POST" class="formulario">
+
+                    <label for="puntuacion">
+                        Tu nivel de bienestar:
+                    </label>
+
+                    <select name="puntuacion"
+                            id="puntuacion"
+                            required>
+                        <option value="">Elige del 1 al 5</option>
+                        <option value="1">1 - Muy bajo</option>
+                        <option value="2">2 - Bajo</option>
+                        <option value="3">3 - Intermedio</option>
+                        <option value="4">4 - Bueno</option>
+                        <option value="5">5 - Muy bueno</option>
+                    </select>
+
+                    <label for="emocion">
+                        Selecciona una emoción:
+                    </label>
+
+                    <select name="emocion"
+                            id="emocion"
+                            onchange="actualizarBimoRegistro(this.value)"
+                            required>
+                        <option value="">Elige una emoción</option>
+                        <option value="alegria">😊 Alegría</option>
+                        <option value="tristeza">😔 Tristeza</option>
+                        <option value="estres">😣 Estrés</option>
+                        <option value="enojo">😠 Enojo</option>
+                        <option value="miedo">😨 Miedo</option>
+                        <option value="calma">😌 Calma</option>
+                        <option value="confusion">🤔 No sé qué siento</option>
+                    </select>
+
+                    <br>
+
+                    <button type="submit" class="boton-principal">
+                        Guardar mi registro
+                    </button>
+
+                </form>
+
+                {% if mensaje %}
+                    <div class="mensaje">
+                        <strong>{{ mensaje }}</strong>
+                        <p>{{ consejo }}</p>
+                    </div>
+                {% endif %}
 
             </div>
 
-            <small>{{ registro.fecha.strftime('%d/%m') }}</small>
+        </section>
+
+
+        <!-- SECCIÓN EVOLUCIÓN -->
+        <section id="seccion-evolucion" class="seccion">
+
+            <div class="encabezado">
+                <h1>Mi evolución</h1>
+                <p>Observa cómo ha evolucionado tu bienestar.</p>
+            </div>
+
+            <div class="tarjeta">
+
+                <h2>📊 Mi evolución de bienestar</h2>
+
+                {% if registros %}
+
+                    <div class="grafico">
+
+                        {% for registro in registros|reverse %}
+
+                            <div class="barra-contenedor">
+
+                                <strong>
+                                    {{ registro.puntuacion }}/5
+                                </strong>
+
+                                <div class="barra-espacio">
+                                    <div class="barra"
+                                         style="height: {{ registro.puntuacion * 20 }}%;">
+                                    </div>
+                                </div>
+
+                                <small>
+                                    {{ registro.fecha.strftime('%d/%m') }}
+                                </small>
+
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
+
+                    <p class="nota">
+                        Evolución de tus últimos registros de bienestar.
+                    </p>
+
+                {% else %}
+
+                    <p class="sin-registros">
+                        Aún no tienes registros para mostrar tu evolución.
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+        </section>
+
+
+        <!-- SECCIÓN HISTORIAL -->
+        <section id="seccion-historial" class="seccion">
+
+            <div class="encabezado">
+                <h1>Mi historial</h1>
+                <p>Revisa tus registros de bienestar anteriores.</p>
+            </div>
+
+            <div class="tarjeta">
+
+                <h2>📅 Mis registros recientes</h2>
+
+
+                {% if registros %}
+
+                    {% for registro in registros %}
+
+                        <div class="registro">
+
+                            <strong>
+                                {{ registro.fecha.strftime('%d-%m-%Y') }}
+                            </strong>
+
+                            <br>
+
+                            Bienestar: {{ registro.puntuacion }}/5
+
+                            <br>
+
+                            Emoción: {{ registro.emocion }}
+
+                        </div>
+
+                    {% endfor %}
+
+                {% else %}
+
+                    <p class="sin-registros">
+                        Aún no tienes registros guardados.
+                    </p>
+
+                {% endif %}
+
+                <p class="nota">
+                    Tus registros son privados y solo tú puedes consultarlos.
+                </p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    
+    <!-- MASCOTA VIRTUAL BIM0 -->
+    <button class="bimo-flotante"
+            type="button"
+            onclick="alternarBimo()"
+            aria-label="Abrir conversación con Bimo">
+
+        <img
+    class="bimo-personaje"
+    id="personajeBimo"
+    src="{{ url_for('static', filename='img/bimo/bimo_calma.png') }}"
+    alt="Bimo, tu compañero de bienestar emocional">
+        <span class="bimo-etiqueta">¡Hola! Soy Bimo</span>
+
+    </button>
+
+    <!-- VENTANA DE CONVERSACIÓN -->
+    <div class="ventana-bimo" id="ventanaBimo">
+
+        <div class="cabecera-bimo">
+            <div>
+<strong>
+    <img id="bimoChat"
+         src="{{ url_for('static', filename='img/bimo/bimo_calma.png') }}"
+         alt="Bimo"
+         style="width: 30px; height: 30px; object-fit: contain; vertical-align: middle;">
+    Bimo
+</strong>
+                <div style="font-size:12px;">Tu compañero emocional</div>
+            </div>
+
+            <button type="button"
+                    onclick="alternarBimo()"
+                    aria-label="Cerrar conversación">
+                ×
+            </button>
         </div>
-        {% endfor %}
 
-    </div>
+        <div class="mensajes-bimo" id="mensajesBimo">
 
-    <p class="nota">Evolución de tus últimos registros de bienestar.</p>
-</div>
-            {% for registro in registros %}
-                <div class="registro">
-                    <strong>{{ registro.fecha.strftime('%d-%m-%Y') }}</strong>
-                    <br>
-                    Bienestar: {{ registro.puntuacion }}/5
-                    <br>
-                    Emoción: {{ registro.emocion }}
+            <div class="mensaje-bimo">
+                ¡Hola! Soy Bimo. 💙
+
+                Estoy aquí para acompañarte.
+                ¿Cómo te gustaría que te ayude hoy?
+
+                <div class="opciones-bimo">
+
+                    <button class="opcion-bimo"
+                            onclick="seleccionarOpcion('sentimientos')">
+                        💙 Quiero hablar de cómo me siento
+                    </button>
+
+                    <button class="opcion-bimo"
+                            onclick="seleccionarOpcion('relajacion')">
+                        🌿 Necesito relajarme
+                    </button>
+
+                    <button class="opcion-bimo"
+                            onclick="seleccionarOpcion('consejo')">
+                        😊 Quiero recibir un consejo
+                    </button>
+
                 </div>
-            {% endfor %}
-        {% else %}
-            <p>Aún no tienes registros guardados.</p>
-        {% endif %}
+            </div>
 
-<p class="nota">
-    Tus registros son privados y solo tú puedes consultarlos.
-</p>
+        </div>
+
+        <form class="entrada-bimo" onsubmit="enviarMensajeBimo(event)">
+            <input type="text"
+                   id="textoBimo"
+                   placeholder="Escríbele a Bimo..."
+                   maxlength="300"
+                   autocomplete="off"
+                   required>
+
+            <button type="submit" aria-label="Enviar mensaje">
+                ➤
+            </button>
+        </form>
+
     </div>
-    <p><a href="{{ url_for('logout') }}">Cerrar sesión</a></p>
+
+    <!-- NAVEGACIÓN ENTRE SECCIONES -->
+    <script>
+
+        function mostrarSeccion(nombre, boton) {
+
+            const secciones = document.querySelectorAll(".seccion");
+            const botones = document.querySelectorAll(".nav-boton");
+
+            secciones.forEach(function(seccion) {
+                seccion.classList.remove("activa");
+            });
+
+            botones.forEach(function(elemento) {
+                elemento.classList.remove("activo");
+            });
+
+            document.getElementById("seccion-" + nombre)
+                    .classList.add("activa");
+
+            boton.classList.add("activo");
+        }
+
+        
+        // Abrir y cerrar la ventana de Bimo
+function cambiarExpresionBimo(imagen) {
+    const ruta = "/static/img/bimo/" + imagen;
+
+    document.querySelectorAll(
+        "#bimoInicio, #personajeBimo, #bimoChat"
+    ).forEach(function(personaje) {
+        if (personaje) {
+            personaje.src = ruta;
+        }
+    });
+}
+
+function actualizarBimoRegistro(emocion) {
+    const expresiones = {
+        alegria: "bimo_alegria.png",
+        tristeza: "bimo_tristeza.png",
+        estres: "bimo_ansiedad.png",
+        enojo: "bimo_enojo.png",
+        miedo: "bimo_miedo.png",
+        calma: "bimo_calma.png",
+        confusion: "bimo_duda.png"
+    };
+
+    const imagen = expresiones[emocion] || "bimo_calma.png";
+
+    cambiarExpresionBimo(imagen);
+}
+function alternarBimo() {
+    const ventana = document.getElementById("ventanaBimo");
+    const personaje = document.querySelector(".bimo-flotante");
+
+    ventana.classList.toggle("abierta");
+
+    if (ventana.classList.contains("abierta")) {
+        personaje.style.display = "none";
+    } else {
+        personaje.style.display = "flex";
+    }
+}
+
+        // Mostrar mensajes en la conversación
+        function agregarMensajeBimo(texto, tipo) {
+            const contenedor = document.getElementById("mensajesBimo");
+            const mensaje = document.createElement("div");
+
+            mensaje.className = "mensaje-bimo";
+
+            if (tipo === "usuario") {
+                mensaje.classList.add("mensaje-usuario");
+            }
+
+            mensaje.textContent = texto;
+            contenedor.appendChild(mensaje);
+
+            contenedor.scrollTop = contenedor.scrollHeight;
+        }
+
+        // Respuestas a las opciones iniciales
+        function seleccionarOpcion(opcion) {
+
+            const respuestas = {
+                sentimientos:
+                    "Te escucho. 💙 ¿Quieres contarme qué ha pasado o cómo te has sentido últimamente?",
+
+                relajacion:
+                    "Vamos a hacer una pausa. 🌿 Inhala lentamente, mantén el aire unos segundos y exhala con calma. Repite a tu ritmo.",
+
+                consejo:
+                    "Un pequeño paso también es un avance. 😊 Date un momento para reconocer qué necesitas hoy y qué puedes hacer por ti."
+            };
+
+            const preguntas = {
+                sentimientos: "Quiero hablar de cómo me siento",
+                relajacion: "Necesito relajarme",
+                consejo: "Quiero recibir un consejo"
+            };
+
+            agregarMensajeBimo(preguntas[opcion], "usuario");
+            agregarMensajeBimo(respuestas[opcion], "bimo");
+        }
+
+        // Enviar mensajes escritos por el trabajador
+
+function reaccionBimo(tipo) {
+    const expresiones = {
+        "bimo-feliz": "bimo_alegria.png",
+        "bimo-triste": "bimo_tristeza.png",
+        "bimo-estres": "bimo_ansiedad.png",
+        "bimo-enojo": "bimo_enojo.png",
+        "bimo-miedo": "bimo_miedo.png",
+        "bimo-confusion": "bimo_duda.png",
+        "bimo-calma": "bimo_calma.png"
+    };
+
+    const imagen = expresiones[tipo] || "bimo_calma.png";
+
+    cambiarExpresionBimo(imagen);
+
+    const personaje = document.getElementById("personajeBimo");
+
+    if (!personaje) return;
+
+    personaje.classList.remove(
+        "bimo-feliz",
+        "bimo-triste",
+        "bimo-estres",
+        "bimo-enojo"
+    );
+
+    if (["bimo-feliz", "bimo-triste", "bimo-estres", "bimo-enojo"].includes(tipo)) {
+        void personaje.offsetWidth;
+        personaje.classList.add(tipo);
+
+        setTimeout(function() {
+            personaje.classList.remove(tipo);
+        }, 1300);
+    }
+}
+        function enviarMensajeBimo(event) {
+            event.preventDefault();
+
+            const campo = document.getElementById("textoBimo");
+            const texto = campo.value.trim();
+
+            if (!texto) return;
+
+            agregarMensajeBimo(texto, "usuario");
+            campo.value = "";
+
+            const mensaje = texto.toLowerCase();
+            let reaccion = "bimo-calma";
+            let respuesta = "";
+
+            if (mensaje.includes("triste") ||
+                mensaje.includes("mal") ||
+                mensaje.includes("pena")) {
+                reaccion = "bimo-triste";
+
+                respuesta = "Lamento que estés pasando por un momento difícil. 💙 ¿Quieres contarme un poco más? Recuerda que no tienes que enfrentar todo a solas.";
+
+            } else if (mensaje.includes("estres") ||
+                       mensaje.includes("ansiedad") ||
+                       mensaje.includes("nervios")) {
+                       reaccion = "bimo-estres";
+
+                respuesta = "Parece que estás viviendo un momento de tensión. 🌿 Quizás una pequeña pausa y respirar tranquilamente pueda ayudarte.";
+
+            } else if (mensaje.includes("feliz") ||
+                       mensaje.includes("bien") ||
+                       mensaje.includes("contento")) {
+                       reaccion = "bimo-feliz";
+
+                respuesta = "¡Me alegra mucho saberlo! 😊 ¿Qué crees que ha contribuido a que te sientas así?";
+} else if (mensaje.includes("miedo") || mensaje.includes("asustado") || mensaje.includes("temor") || mensaje.includes("inseguro")) {
+    reaccion = "bimo-miedo";
+    respuesta = "Entiendo que puedas sentir miedo. 💙 Estoy aquí para escucharte. ¿Quieres contarme qué te está preocupando?";
+                
+} else if (mensaje.includes("enojo") ||
+           mensaje.includes("rabia") ||
+           mensaje.includes("molesto")) {
+
+    reaccion = "bimo-enojo";
+    respuesta = "Es válido sentir enojo. 💙 Puedes tomarte un momento para identificar qué lo provocó antes de actuar.";
+
+} else if (mensaje.includes("no sé") ||
+           mensaje.includes("no se") ||
+           mensaje.includes("nose") ||
+           mensaje.includes("confundido") ||
+           mensaje.includes("confusión") ||
+           mensaje.includes("confusion") ||
+           mensaje.includes("duda") ||
+           mensaje.includes("no entiendo")) {
+
+    reaccion = "bimo-confusion";
+    respuesta = "No pasa nada si todavía no tienes claridad sobre lo que sientes. 💙 Podemos ir descubriéndolo poco a poco. ¿Quieres que lo conversemos?";
+
+} else {
+
+    reaccion = "bimo-calma";
+    respuesta = "Gracias por compartirlo conmigo. 💙 Me gustaría escucharte un poco más. ¿Puedes contarme cómo te has sentido con esa situación?";
+
+}
+            reaccionBimo(reaccion);
+            setTimeout(function() {
+                agregarMensajeBimo(respuesta, "bimo");
+            }, 500);
+        }
+document.addEventListener("DOMContentLoaded", function() {
+    const ultimaEmocion = "{{ ultima_emocion }}";
+    actualizarBimoRegistro(ultimaEmocion);
+});
+        
+    </script>
+
 </body>
 </html>
 """
+
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -816,12 +1797,14 @@ def inicio():
     ).order_by(
         RegistroBienestar.fecha.desc()
     ).limit(7).all()
+    ultima_emocion = registros[0].emocion if registros else "calma"
 
     return render_template_string(
         PAGINA,
         mensaje=mensaje,
         consejo=consejo,
-        registros=registros
+        registros=registros,
+        ultima_emocion=ultima_emocion
     )
 
 if __name__ == "__main__":
