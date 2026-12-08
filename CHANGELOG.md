@@ -2,6 +2,17 @@
 
 Este archivo registra las versiones y principales modificaciones del proyecto Bimo.
 
+## [En desarrollo] - 2026-12-08
+
+### Mejoras en seguimiento personal y mascota virtual
+
+- Incorporación de un gráfico de líneas para visualizar la evolución del bienestar emocional.
+- Representación de las emociones registradas mediante emojis en los puntos del gráfico.
+- Incorporación de interacción con los puntos del gráfico para consultar el detalle de cada registro.
+- Visualización de fecha, puntuación de bienestar y emoción asociada a cada registro.
+- Persistencia de la última emoción registrada para actualizar la expresión de Bimo al volver a ingresar.
+- Ampliación de las expresiones emocionales de Bimo según las emociones identificadas.
+
 ## [0.2.0] - 2026-12-01
 
 ### Versión MVP - Sumativa 2

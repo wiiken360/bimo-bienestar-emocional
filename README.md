@@ -36,6 +36,7 @@ Desarrollar una aplicación web que permita registrar voluntariamente el bienest
 
 - Visualización del historial de registros de bienestar.
 - Gráfico de evolución personal basado en los últimos siete registros.
+- Consulta interactiva de cada registro mediante la selección de puntos del gráfico, mostrando fecha, puntuación de bienestar y emoción registrada.
 - Consulta exclusiva de los registros del trabajador autenticado.
 - Protección de la información personal.
 - Mensaje de privacidad que informa al trabajador que sus registros son personales.
@@ -198,7 +199,7 @@ La suite contempla validaciones de:
 - Rechazo de contraseñas incorrectas.
 - Redirección al inicio de sesión cuando no existe una sesión activa.
 
-**Estado de las pruebas durante la preparación de la Sumativa 2: 20 pruebas aprobadas.**
+**Última ejecución de pruebas: 22 pruebas automatizadas aprobadas.**
 
 ## 9. Privacidad y alcance
 
