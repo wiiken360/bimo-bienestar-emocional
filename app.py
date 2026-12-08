@@ -1076,31 +1076,13 @@ PAGINA = """
 
                 {% if registros %}
 
-                    <div class="grafico">
+<div id="graficoBienestar" style="width: 100%; overflow-x: auto;">
+    <svg id="graficoLineas"
+         viewBox="0 0 700 300"
+         style="width: 100%; min-width: 500px; display: block;">
+    </svg>
+</div>
 
-                        {% for registro in registros|reverse %}
-
-                            <div class="barra-contenedor">
-
-                                <strong>
-                                    {{ registro.puntuacion }}/5
-                                </strong>
-
-                                <div class="barra-espacio">
-                                    <div class="barra"
-                                         style="height: {{ registro.puntuacion * 20 }}%;">
-                                    </div>
-                                </div>
-
-                                <small>
-                                    {{ registro.fecha.strftime('%d/%m') }}
-                                </small>
-
-                            </div>
-
-                        {% endfor %}
-
-                    </div>
 
                     <p class="nota">
                         Evolución de tus últimos registros de bienestar.
@@ -1471,7 +1453,198 @@ document.addEventListener("DOMContentLoaded", function() {
     const ultimaEmocion = "{{ ultima_emocion }}";
     actualizarBimoRegistro(ultimaEmocion);
 });
-        
+
+
+// Datos reales de los registros de bienestar
+const registrosGrafico = [
+    {% for registro in registros|reverse %}
+    {
+        fecha: "{{ registro.fecha.strftime('%d/%m') }}",
+        puntuacion: {{ registro.puntuacion }},
+        emocion: "{{ registro.emocion }}"
+    },
+    {% endfor %}
+];
+
+// Dibujar gráfico de evolución
+function dibujarGraficoBienestar() {
+    const svg = document.getElementById("graficoLineas");
+
+    if (!svg) return;
+
+    const NS = "http://www.w3.org/2000/svg";
+    const ancho = 700;
+    const alto = 300;
+    const izquierda = 55;
+    const derecha = 665;
+    const arriba = 35;
+    const abajo = 235;
+
+    svg.innerHTML = "";
+
+    const emociones = {
+        alegria: "😊",
+        tristeza: "😔",
+        estres: "😣",
+        enojo: "😠",
+        miedo: "😨",
+        calma: "😌",
+        confusion: "🤔"
+    };
+
+    function crearElemento(tipo, atributos, texto) {
+        const elemento = document.createElementNS(NS, tipo);
+
+        Object.entries(atributos).forEach(([clave, valor]) => {
+            elemento.setAttribute(clave, valor);
+        });
+
+        if (texto !== undefined) {
+            elemento.textContent = texto;
+        }
+
+        svg.appendChild(elemento);
+        return elemento;
+    }
+
+    // Líneas horizontales y escala
+    for (let nivel = 1; nivel <= 5; nivel++) {
+        const y = abajo - ((nivel - 1) * (abajo - arriba) / 4);
+
+        crearElemento("line", {
+            x1: izquierda,
+            y1: y,
+            x2: derecha,
+            y2: y,
+            stroke: "#dce4f3",
+            "stroke-dasharray": "4 4"
+        });
+
+        crearElemento("text", {
+            x: 30,
+            y: y + 4,
+            fill: "#71809a",
+            "font-size": 12,
+            "text-anchor": "middle"
+        }, nivel);
+    }
+
+    if (registrosGrafico.length === 0) return;
+
+    const posiciones = registrosGrafico.map((registro, indice) => {
+        const x = registrosGrafico.length === 1
+            ? (izquierda + derecha) / 2
+            : izquierda + indice * (derecha - izquierda) /
+              (registrosGrafico.length - 1);
+
+        const y = abajo - ((registro.puntuacion - 1) *
+            (abajo - arriba) / 4);
+
+        return { x, y, registro };
+    });
+
+    // Línea que une los registros
+    const puntos = posiciones
+        .map(p => `${p.x},${p.y}`)
+        .join(" ");
+
+    crearElemento("polyline", {
+        points: puntos,
+        fill: "none",
+        stroke: "#6387e8",
+        "stroke-width": 3,
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round"
+    });
+
+    // Puntos, caritas y fechas
+    posiciones.forEach(p => {
+        const grupo = crearElemento("g", {});
+        grupo.style.cursor = "pointer";
+
+grupo.addEventListener("click", function() {
+    mostrarDetalleRegistro(p.registro);
+});
+
+        const circulo = document.createElementNS(NS, "circle");
+        circulo.setAttribute("cx", p.x);
+        circulo.setAttribute("cy", p.y);
+        circulo.setAttribute("r", 14);
+        circulo.setAttribute("fill", "white");
+        circulo.setAttribute("stroke", "#6387e8");
+        circulo.setAttribute("stroke-width", 2);
+        grupo.appendChild(circulo);
+
+        const carita = document.createElementNS(NS, "text");
+        carita.setAttribute("x", p.x);
+        carita.setAttribute("y", p.y + 5);
+        carita.setAttribute("font-size", 16);
+        carita.setAttribute("text-anchor", "middle");
+        carita.textContent = emociones[p.registro.emocion] || "💙";
+        grupo.appendChild(carita);
+
+        const titulo = document.createElementNS(NS, "title");
+        titulo.textContent =
+            p.registro.fecha + " | Bienestar: " +
+            p.registro.puntuacion + "/5 | Emoción: " +
+            p.registro.emocion;
+        grupo.appendChild(titulo);
+
+        svg.appendChild(grupo);
+
+        crearElemento("text", {
+            x: p.x,
+            y: 265,
+            fill: "#71809a",
+            "font-size": 11,
+            "text-anchor": "middle"
+        }, p.registro.fecha);
+    });
+}
+
+function mostrarDetalleRegistro(registro) {
+    let tarjeta = document.getElementById("detalleRegistro");
+
+    if (!tarjeta) {
+        tarjeta = document.createElement("div");
+        tarjeta.id = "detalleRegistro";
+
+        tarjeta.style.cssText = `
+            margin-top: 20px;
+            padding: 18px;
+            background: #f1f5ff;
+            border-radius: 12px;
+            color: #34415c;
+            max-width: 350px;
+        `;
+
+        document.getElementById("graficoBienestar")
+            .appendChild(tarjeta);
+    }
+
+    const emociones = {
+        alegria: "😊 Alegría",
+        tristeza: "😔 Tristeza",
+        estres: "😣 Estrés",
+        enojo: "😠 Enojo",
+        miedo: "😨 Miedo",
+        calma: "😌 Calma",
+        confusion: "🤔 Confusión"
+    };
+
+    tarjeta.innerHTML = `
+        <strong>Detalle del registro</strong>
+        <p>📅 Fecha: ${registro.fecha}</p>
+        <p>📊 Nivel de bienestar: ${registro.puntuacion} de 5</p>
+        <p>💙 Emoción: ${
+            emociones[registro.emocion] || "No identificada"
+        }</p>
+    `;
+}
+
+// Dibujar al cargar la página
+dibujarGraficoBienestar();
+
     </script>
 
 </body>
