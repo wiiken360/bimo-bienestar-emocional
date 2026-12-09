@@ -967,11 +967,18 @@ PAGINA = """
                 📊 Mi evolución
             </button>
 
-            <button class="nav-boton"
-                    onclick="mostrarSeccion('historial', this)">
-                📅 Mi historial
-            </button>
-        </nav>
+<button class="nav-boton"
+        onclick="mostrarSeccion('historial', this)">
+    📅 Mi historial
+</button>
+
+<a class="nav-boton"
+   href="{{ url_for('cambiar_contrasena') }}"
+   style="display: block; text-decoration: none;">
+    🔐 Cambiar contraseña
+</a>
+
+</nav>
 
         <a class="cerrar-sesion"
            href="{{ url_for('logout') }}">
@@ -1707,6 +1714,122 @@ def login():
 def logout():
     logout_user()
     return redirect(url_for("login"))
+
+@app.route("/cambiar-contrasena", methods=["GET", "POST"])
+@login_required
+def cambiar_contrasena():
+    mensaje = None
+    error = None
+
+    if request.method == "POST":
+        contrasena_actual = request.form.get("contrasena_actual", "")
+        nueva_contrasena = request.form.get("nueva_contrasena", "")
+        confirmar_contrasena = request.form.get("confirmar_contrasena", "")
+
+        if not check_password_hash(
+            current_user.contrasena_hash,
+            contrasena_actual
+        ):
+            error = "La contraseña actual es incorrecta."
+
+        elif len(nueva_contrasena) < 10:
+            error = "La nueva contraseña debe tener al menos 10 caracteres."
+
+        elif nueva_contrasena != confirmar_contrasena:
+            error = "Las nuevas contraseñas no coinciden."
+
+        elif check_password_hash(
+            current_user.contrasena_hash,
+            nueva_contrasena
+        ):
+            error = "La nueva contraseña debe ser diferente a la actual."
+
+        else:
+            current_user.contrasena_hash = generate_password_hash(
+                nueva_contrasena
+            )
+            db.session.commit()
+
+            mensaje = "¡Tu contraseña fue actualizada correctamente!"
+
+    return render_template_string("""
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Bimo | Cambiar contraseña</title>
+        <style>
+            body {
+                font-family: Arial, sans-serif;
+                background: #eef4ff;
+                color: #263b60;
+                padding: 40px 20px;
+            }
+            .contenedor {
+                max-width: 450px;
+                margin: auto;
+                background: white;
+                padding: 30px;
+                border-radius: 20px;
+                box-shadow: 0 8px 25px #00000012;
+            }
+            input {
+                width: 100%;
+                box-sizing: border-box;
+                padding: 12px;
+                margin: 8px 0 18px;
+                border: 1px solid #ccd6e8;
+                border-radius: 8px;
+            }
+            button {
+                width: 100%;
+                padding: 13px;
+                background: #527bea;
+                color: white;
+                border: none;
+                border-radius: 8px;
+                cursor: pointer;
+            }
+            .mensaje { color: green; }
+            .error { color: #c0392b; }
+            a { color: #527bea; }
+        </style>
+    </head>
+    <body>
+        <div class="contenedor">
+            <h2>🔐 Cambiar contraseña</h2>
+            <p>Actualiza tu contraseña para mantener segura tu cuenta Bimo.</p>
+
+            {% if mensaje %}
+                <p class="mensaje">{{ mensaje }}</p>
+            {% endif %}
+
+            {% if error %}
+                <p class="error">{{ error }}</p>
+            {% endif %}
+
+            <form method="POST">
+                <label>Contraseña actual</label>
+                <input type="password" name="contrasena_actual" required>
+
+                <label>Nueva contraseña</label>
+                <input type="password" name="nueva_contrasena"
+                       minlength="10" required>
+
+                <label>Confirmar nueva contraseña</label>
+                <input type="password" name="confirmar_contrasena"
+                       minlength="10" required>
+
+                <button type="submit">Actualizar contraseña</button>
+            </form>
+
+            <p><a href="{{ url_for('inicio') }}">Volver a Bimo</a></p>
+        </div>
+    </body>
+    </html>
+    """, mensaje=mensaje, error=error)
+
 @app.route("/admin", methods=["GET", "POST"])
 @login_required
 

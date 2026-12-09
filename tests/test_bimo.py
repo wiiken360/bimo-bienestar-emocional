@@ -604,3 +604,137 @@ def test_f5_muestra_alerta_al_trabajador_con_tres_registros_bajos(cliente):
 
     assert respuesta.status_code == 200
     assert "Bimo quiere acompañarte" in respuesta.get_data(as_text=True)
+
+
+def test_trabajador_puede_acceder_a_cambiar_contrasena(cliente):
+    cliente.post(
+        "/login",
+        data={
+            "correo": "trabajador@test.cl",
+            "contrasena": "Prueba12345"
+        }
+    )
+
+    respuesta = cliente.get("/cambiar-contrasena")
+
+    assert respuesta.status_code == 200
+    assert "Cambiar contraseña" in respuesta.get_data(as_text=True)
+
+
+def test_cambiar_contrasena_rechaza_contrasena_actual_incorrecta(cliente):
+    cliente.post(
+        "/login",
+        data={
+            "correo": "trabajador@test.cl",
+            "contrasena": "Prueba12345"
+        }
+    )
+
+    respuesta = cliente.post(
+        "/cambiar-contrasena",
+        data={
+            "contrasena_actual": "Incorrecta123",
+            "nueva_contrasena": "NuevaClave2026",
+            "confirmar_contrasena": "NuevaClave2026"
+        }
+    )
+
+    assert "La contraseña actual es incorrecta." in respuesta.get_data(as_text=True)
+
+
+def test_cambiar_contrasena_rechaza_confirmacion_diferente(cliente):
+    cliente.post(
+        "/login",
+        data={
+            "correo": "trabajador@test.cl",
+            "contrasena": "Prueba12345"
+        }
+    )
+
+    respuesta = cliente.post(
+        "/cambiar-contrasena",
+        data={
+            "contrasena_actual": "Prueba12345",
+            "nueva_contrasena": "NuevaClave2026",
+            "confirmar_contrasena": "OtraClave2026"
+        }
+    )
+
+    assert "Las nuevas contraseñas no coinciden." in respuesta.get_data(as_text=True)
+
+
+def test_cambiar_contrasena_rechaza_menos_de_diez_caracteres(cliente):
+    cliente.post(
+        "/login",
+        data={
+            "correo": "trabajador@test.cl",
+            "contrasena": "Prueba12345"
+        }
+    )
+
+    respuesta = cliente.post(
+        "/cambiar-contrasena",
+        data={
+            "contrasena_actual": "Prueba12345",
+            "nueva_contrasena": "Corta123",
+            "confirmar_contrasena": "Corta123"
+        }
+    )
+
+    assert "al menos 10 caracteres" in respuesta.get_data(as_text=True)
+
+
+def test_cambiar_contrasena_rechaza_reutilizar_contrasena_actual(cliente):
+    cliente.post(
+        "/login",
+        data={
+            "correo": "trabajador@test.cl",
+            "contrasena": "Prueba12345"
+        }
+    )
+
+    respuesta = cliente.post(
+        "/cambiar-contrasena",
+        data={
+            "contrasena_actual": "Prueba12345",
+            "nueva_contrasena": "Prueba12345",
+            "confirmar_contrasena": "Prueba12345"
+        }
+    )
+
+    assert "debe ser diferente a la actual" in respuesta.get_data(as_text=True)
+
+
+def test_trabajador_puede_cambiar_contrasena_e_iniciar_sesion(cliente):
+    cliente.post(
+        "/login",
+        data={
+            "correo": "trabajador@test.cl",
+            "contrasena": "Prueba12345"
+        }
+    )
+
+    respuesta = cliente.post(
+        "/cambiar-contrasena",
+        data={
+            "contrasena_actual": "Prueba12345",
+            "nueva_contrasena": "NuevaClave2026",
+            "confirmar_contrasena": "NuevaClave2026"
+        }
+    )
+
+    assert "Tu contraseña fue actualizada correctamente" in respuesta.get_data(as_text=True)
+
+    cliente.get("/logout")
+
+    nuevo_login = cliente.post(
+        "/login",
+        data={
+            "correo": "trabajador@test.cl",
+            "contrasena": "NuevaClave2026"
+        },
+        follow_redirects=True
+    )
+
+    assert nuevo_login.status_code == 200
+    assert b"Mis registros recientes" in nuevo_login.data
