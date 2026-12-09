@@ -6,7 +6,7 @@ os.environ["BIMO_TESTING"] = "1"
 
 import pytest
 
-from app import app, db, Usuario, Organizacion, RegistroBienestar, obtener_consejo
+from app import app, db, Usuario, Organizacion, RegistroBienestar, obtener_consejo, detectar_patron_bienestar
 from werkzeug.security import generate_password_hash
 
 # Base de datos temporal en memoria.
@@ -348,6 +348,76 @@ def test_panel_organizacional_muestra_su_organizacion(cliente):
     assert b"Espacio organizacional Bimo" in respuesta.data
     assert b"Organizacion de Prueba" in respuesta.data
 
+def test_panel_organizacional_protege_privacidad_con_menos_de_cinco_participantes(cliente):
+    cliente.post(
+        "/login",
+        data={
+            "correo": "organizacion@test.cl",
+            "contrasena": "OrgPrueba123"
+        }
+    )
+
+    respuesta = cliente.get("/organizacional")
+
+    contenido = respuesta.get_data(as_text=True)
+
+    assert respuesta.status_code == 200
+    assert "Protección de privacidad" in contenido
+    assert "Participantes actuales: 0" in contenido
+    assert "Indicadores generales de bienestar" not in contenido
+
+def test_panel_organizacional_muestra_indicadores_con_cinco_participantes(cliente):
+    organizacion = Organizacion.query.first()
+
+    for i in range(3, 6):
+        trabajador = Usuario(
+            nombre=f"Trabajador {i}",
+            correo=f"trabajador{i}@test.cl",
+            contrasena_hash=generate_password_hash("Prueba12345"),
+            rol="trabajador",
+            organizacion_id=organizacion.id,
+            activo=True
+        )
+        db.session.add(trabajador)
+        db.session.flush()
+
+        registro = RegistroBienestar(
+            fecha=date.today(),
+            puntuacion=4,
+            emocion="calma",
+            usuario_id=trabajador.id
+        )
+        db.session.add(registro)
+
+    for correo in ["trabajador@test.cl", "trabajador2@test.cl"]:
+        trabajador = Usuario.query.filter_by(correo=correo).first()
+
+        registro = RegistroBienestar(
+            fecha=date.today(),
+            puntuacion=3,
+            emocion="calma",
+            usuario_id=trabajador.id
+        )
+        db.session.add(registro)
+
+    db.session.commit()
+
+    cliente.post(
+        "/login",
+        data={
+            "correo": "organizacion@test.cl",
+            "contrasena": "OrgPrueba123"
+        }
+    )
+
+    respuesta = cliente.get("/organizacional")
+    contenido = respuesta.get_data(as_text=True)
+
+    assert respuesta.status_code == 200
+    assert "Indicadores generales de bienestar" in contenido
+    assert "Trabajadores participantes:</strong> 5" in contenido
+    assert "3.6 / 5" in contenido
+    assert "Protección de privacidad" not in contenido
 def test_usuario_organizacional_no_puede_registrar_bienestar(cliente):
     cliente.post(
         "/login",
@@ -454,3 +524,83 @@ def test_administrador_puede_crear_usuario_con_correo_valido(cliente):
 
     assert usuario is not None
     assert usuario.rol == "trabajador"
+
+def test_f5_detecta_tres_registros_bajos():
+    registros = [
+        RegistroBienestar(puntuacion=2),
+        RegistroBienestar(puntuacion=1),
+        RegistroBienestar(puntuacion=2)
+    ]
+
+    assert detectar_patron_bienestar(registros) is True
+
+
+def test_f5_no_detecta_con_solo_dos_registros():
+    registros = [
+        RegistroBienestar(puntuacion=1),
+        RegistroBienestar(puntuacion=2)
+    ]
+
+    assert detectar_patron_bienestar(registros) is False
+
+
+def test_f5_se_interrumpe_con_puntuacion_superior_a_dos():
+    registros = [
+        RegistroBienestar(puntuacion=2),
+        RegistroBienestar(puntuacion=4),
+        RegistroBienestar(puntuacion=1)
+    ]
+
+    assert detectar_patron_bienestar(registros) is False
+
+
+def test_f5_no_detecta_tres_registros_superiores_a_dos():
+    registros = [
+        RegistroBienestar(puntuacion=3),
+        RegistroBienestar(puntuacion=4),
+        RegistroBienestar(puntuacion=5)
+    ]
+
+    assert detectar_patron_bienestar(registros) is False
+
+def test_f5_muestra_alerta_al_trabajador_con_tres_registros_bajos(cliente):
+    trabajador = Usuario.query.filter_by(
+        correo="trabajador@test.cl"
+    ).first()
+
+    registros = [
+        RegistroBienestar(
+            fecha=date(2026, 12, 6),
+            puntuacion=2,
+            emocion="estres",
+            usuario_id=trabajador.id
+        ),
+        RegistroBienestar(
+            fecha=date(2026, 12, 7),
+            puntuacion=1,
+            emocion="tristeza",
+            usuario_id=trabajador.id
+        ),
+        RegistroBienestar(
+            fecha=date(2026, 12, 8),
+            puntuacion=2,
+            emocion="estres",
+            usuario_id=trabajador.id
+        )
+    ]
+
+    db.session.add_all(registros)
+    db.session.commit()
+
+    cliente.post(
+        "/login",
+        data={
+            "correo": "trabajador@test.cl",
+            "contrasena": "Prueba12345"
+        }
+    )
+
+    respuesta = cliente.get("/")
+
+    assert respuesta.status_code == 200
+    assert "Bimo quiere acompañarte" in respuesta.get_data(as_text=True)

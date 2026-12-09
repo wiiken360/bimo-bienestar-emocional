@@ -1057,6 +1057,15 @@ PAGINA = """
                     </div>
                 {% endif %}
 
+                {% if alerta_preventiva %}
+    <div class="mensaje" style="background: #eaf4ff; border-left: 5px solid #4388d6; padding: 18px; margin-top: 18px; border-radius: 12px;">
+        <strong>💙 Bimo quiere acompañarte</strong>
+        <p>He notado que tus últimos registros reflejan un nivel de bienestar bajo. Recuerda que no tienes que enfrentar los momentos difíciles a solas.</p>
+        <p>Te invito a hacer una pausa, identificar qué necesitas y buscar apoyo en alguien de confianza si lo consideras necesario. 🌿</p>
+        <small>Este mensaje es una orientación preventiva y no constituye un diagnóstico psicológico.</small>
+    </div>
+{% endif %}
+
             </div>
 
         </section>
@@ -1800,6 +1809,37 @@ def panel_organizacional():
     if not organizacion:
         return "Tu usuario no tiene una organización asociada.", 403
 
+    participantes = db.session.query(
+        db.func.count(db.func.distinct(RegistroBienestar.usuario_id))
+    ).join(
+        Usuario,
+        RegistroBienestar.usuario_id == Usuario.id
+    ).filter(
+        Usuario.organizacion_id == organizacion.id,
+        Usuario.rol == "trabajador"
+    ).scalar()
+
+    mostrar_indicadores = participantes >= 5
+    registros = RegistroBienestar.query.join(
+        Usuario,
+        RegistroBienestar.usuario_id == Usuario.id
+    ).filter(
+        Usuario.organizacion_id == organizacion.id,
+        Usuario.rol == "trabajador"
+    ).all()
+
+    promedio_bienestar = None
+    distribucion = {}
+
+    if mostrar_indicadores and registros:
+        promedio_bienestar = round(
+            sum(r.puntuacion for r in registros) / len(registros), 2
+        )
+
+        for puntuacion in range(1, 6):
+            distribucion[puntuacion] = sum(
+                1 for r in registros if r.puntuacion == puntuacion
+            )
     return render_template_string("""
     <!DOCTYPE html>
     <html lang="es">
@@ -1844,10 +1884,35 @@ def panel_organizacional():
                 <p>Panel de bienestar organizacional.</p>
             </div>
 
+{% if mostrar_indicadores %}
+    <div class="tarjeta">
+        <h2>📊 Indicadores generales de bienestar</h2>
+
+        <p><strong>Trabajadores participantes:</strong> {{ participantes }}</p>
+
+        <p><strong>Promedio general de bienestar:</strong>
+            {{ promedio_bienestar }} / 5
+        </p>
+
+        <h3>Distribución de puntuaciones</h3>
+
+        {% for puntuacion, cantidad in distribucion.items() %}
             <p>
-                Los indicadores generales de bienestar
-                estarán disponibles en una próxima etapa.
+                Puntuación {{ puntuacion }}:
+                {{ cantidad }} registros
             </p>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="tarjeta">
+        <h2>🔒 Protección de privacidad</h2>
+        <p>
+            Los indicadores organizacionales estarán disponibles
+            cuando existan al menos cinco trabajadores participantes.
+        </p>
+        <p>Participantes actuales: {{ participantes }}</p>
+    </div>
+{% endif %}
 
             <p>
                 <a href="{{ url_for('logout') }}">Cerrar sesión</a>
@@ -1855,9 +1920,29 @@ def panel_organizacional():
         </div>
     </body>
     </html>
-    """, usuario=current_user, organizacion=organizacion)
+""",
+        usuario=current_user,
+        organizacion=organizacion,
+        participantes=participantes,
+        mostrar_indicadores=mostrar_indicadores,
+        promedio_bienestar=promedio_bienestar,
+        distribucion=distribucion
+    )
 
+def detectar_patron_bienestar(registros):
+    """
+    Detecta tres registros consecutivos con puntuación
+    igual o inferior a 2.
+    """
+    if len(registros) < 3:
+        return False
 
+    ultimos_registros = registros[:3]
+
+    return all(
+        registro.puntuacion <= 2
+        for registro in ultimos_registros
+    )
 
 def obtener_consejo(puntuacion, emocion):
 
@@ -1971,14 +2056,16 @@ def inicio():
         RegistroBienestar.fecha.desc()
     ).limit(7).all()
     ultima_emocion = registros[0].emocion if registros else "calma"
+    alerta_preventiva = detectar_patron_bienestar(registros)
 
     return render_template_string(
-        PAGINA,
-        mensaje=mensaje,
-        consejo=consejo,
-        registros=registros,
-        ultima_emocion=ultima_emocion
-    )
+    PAGINA,
+    mensaje=mensaje,
+    consejo=consejo,
+    registros=registros,
+    ultima_emocion=ultima_emocion,
+    alerta_preventiva=alerta_preventiva
+)
 
 if __name__ == "__main__":
     app.run(debug=True)
