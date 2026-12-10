@@ -415,7 +415,8 @@ def test_panel_organizacional_muestra_indicadores_con_cinco_participantes(client
 
     assert respuesta.status_code == 200
     assert "Indicadores generales de bienestar" in contenido
-    assert "Trabajadores participantes:</strong> 5" in contenido
+    assert '<span class="valor">5</span>' in contenido
+    assert '<span class="descripcion">Trabajadores participantes</span>' in contenido
     assert "3.6 / 5" in contenido
     assert "Protección de privacidad" not in contenido
 def test_usuario_organizacional_no_puede_registrar_bienestar(cliente):

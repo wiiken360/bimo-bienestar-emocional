@@ -676,17 +676,95 @@ PAGINA = """
             align-items: center;
         }
 
-        .bimo-flotante .bimo-personaje {
-            font-size: 75px;
-            display: inline-block;
-            animation: respirar 2.5s ease-in-out infinite;
-            filter: drop-shadow(0 5px 5px #00000020);
-        }
-        .bimo-flotante img.bimo-personaje {
+
+/* Contenedor de Bimo flotante */
+.bimo-flotante .bimo-avatar {
+    position: relative;
     width: 110px;
     height: 110px;
-    object-fit: contain;
+    display: inline-block;
+    animation: respirar 2.5s ease-in-out infinite;
+    filter: drop-shadow(0 5px 5px #00000020);
 }
+
+/* Imagen original transparente */
+.bimo-flotante img.bimo-personaje {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+/* Visor de ojos animados */
+.bimo-avatar .visor-ojos {
+    position: absolute;
+    top: 45%;
+    left: 29%;
+    width: 42%;
+    height: 12%;
+    background: #0d2636;
+    border-radius: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 5%;
+    box-sizing: border-box;
+}
+
+/* Ojos luminosos */
+.bimo-avatar .ojo {
+    width: 23%;
+    height: 75%;
+    background: #66f3ff;
+    border-radius: 50%;
+    box-shadow: 0 0 8px #00e5ff, inset 0 0 3px #ffffff;
+    transform-origin: center;
+    animation: parpadearBimo 4.5s infinite;
+    translate: var(--mirada-x, 0px) var(--mirada-y, 0px);
+}
+/* Modo sueño de Bimo */
+.bimo-avatar.dormido .ojo {
+    animation: none;
+    transform: scaleY(0.08);
+    transition: transform 0.5s ease;
+}
+
+.bimo-avatar.dormido {
+    animation: respirarSueno 3s ease-in-out infinite;
+}
+
+.bimo-avatar.dormido::after {
+    content: "Zzz";
+    position: absolute;
+    top: -12px;
+    right: 5px;
+    color: #66cfff;
+    font-size: 19px;
+    font-weight: bold;
+    animation: burbujasSueno 2s ease-in-out infinite;
+    pointer-events: none;
+}
+
+@keyframes respirarSueno {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(3px); }
+}
+
+@keyframes burbujasSueno {
+    0%, 100% { opacity: 0.5; transform: translateY(3px); }
+    50% { opacity: 1; transform: translateY(-4px); }
+}
+
+/* Parpadeo */
+@keyframes parpadearBimo {
+    0%, 92%, 100% {
+        transform: scaleY(1);
+    }
+    96% {
+        transform: scaleY(0.08);
+    }
+}
+
         /* Reacciones y movimientos de Bimo */
 #personajeBimo.bimo-feliz {
     animation: bimoFeliz 0.8s ease-in-out;
@@ -728,9 +806,10 @@ PAGINA = """
     50% { transform: rotate(15deg); }
     75% { transform: rotate(-8deg); }
 }
-        .bimo-flotante:hover .bimo-personaje {
-            animation: saltito 0.5s ease;
-        }
+
+.bimo-flotante:hover .bimo-avatar {
+    animation: saltito 0.5s ease;
+}
 
         .bimo-etiqueta {
             background: white;
@@ -1178,11 +1257,21 @@ PAGINA = """
             onclick="alternarBimo()"
             aria-label="Abrir conversación con Bimo">
 
-        <img
-    class="bimo-personaje"
-    id="personajeBimo"
-    src="{{ url_for('static', filename='img/bimo/bimo_calma.png') }}"
-    alt="Bimo, tu compañero de bienestar emocional">
+
+<div class="bimo-avatar">
+
+    <img
+        class="bimo-personaje"
+        id="personajeBimo"
+        src="{{ url_for('static', filename='img/bimo/bimo_calma.png') }}"
+        alt="Bimo, tu compañero de bienestar emocional">
+
+    <div class="visor-ojos">
+        <div class="ojo"></div>
+        <div class="ojo"></div>
+    </div>
+
+</div>
         <span class="bimo-etiqueta">¡Hola! Soy Bimo</span>
 
     </button>
@@ -1278,12 +1367,15 @@ PAGINA = """
 
         
         // Abrir y cerrar la ventana de Bimo
+
 function cambiarExpresionBimo(imagen) {
     const ruta = "/static/img/bimo/" + imagen;
 
-    document.querySelectorAll(
-        "#bimoInicio, #personajeBimo, #bimoChat"
-    ).forEach(function(personaje) {
+    // Cambia la expresión del espacio personal y del chat,
+    // pero no modifica la mascota flotante.
+    ["bimoInicio", "bimoChat"].forEach(function(id) {
+        const personaje = document.getElementById(id);
+
         if (personaje) {
             personaje.src = ruta;
         }
@@ -1361,6 +1453,8 @@ function alternarBimo() {
 
         // Enviar mensajes escritos por el trabajador
 
+
+
 function reaccionBimo(tipo) {
     const expresiones = {
         "bimo-feliz": "bimo_alegria.png",
@@ -1374,28 +1468,95 @@ function reaccionBimo(tipo) {
 
     const imagen = expresiones[tipo] || "bimo_calma.png";
 
+    // La reacción emocional se refleja en el chat,
+    // no en la mascota flotante.
     cambiarExpresionBimo(imagen);
+}
 
+function iniciarParpadeoBimo() {
     const personaje = document.getElementById("personajeBimo");
 
     if (!personaje) return;
 
-    personaje.classList.remove(
-        "bimo-feliz",
-        "bimo-triste",
-        "bimo-estres",
-        "bimo-enojo"
-    );
+    const ojosAbiertos = "/static/img/bimo/bimo_calma_abiertos.png";
+    const ojosCerrados = "/static/img/bimo/bimo_calma_parpadeo.png";
 
-    if (["bimo-feliz", "bimo-triste", "bimo-estres", "bimo-enojo"].includes(tipo)) {
-        void personaje.offsetWidth;
-        personaje.classList.add(tipo);
+    personaje.src = ojosAbiertos;
+
+    function programarParpadeo() {
+        const espera = 4000 + Math.random() * 2000;
 
         setTimeout(function() {
-            personaje.classList.remove(tipo);
-        }, 1300);
+            if (personaje.offsetParent !== null) {
+                personaje.src = ojosCerrados;
+
+                setTimeout(function() {
+                    personaje.src = ojosAbiertos;
+                    programarParpadeo();
+                }, 220);
+            } else {
+                programarParpadeo();
+            }
+        }, espera);
     }
+
+    programarParpadeo();
 }
+
+
+function iniciarOjosBimo() {
+    const mascota = document.querySelector(".bimo-avatar");
+    const ojos = document.querySelectorAll(".bimo-avatar .ojo");
+
+    if (!mascota || ojos.length === 0) return;
+
+    let temporizadorSueno;
+
+    function despertarBimo() {
+        mascota.classList.remove("dormido");
+
+        clearTimeout(temporizadorSueno);
+
+        temporizadorSueno = setTimeout(function() {
+            mascota.classList.add("dormido");
+        }, 10000);
+    }
+
+    function moverOjos(evento) {
+        despertarBimo();
+
+        const rect = mascota.getBoundingClientRect();
+
+        const centroX = rect.left + rect.width / 2;
+        const centroY = rect.top + rect.height * 0.50;
+
+        const deltaX = evento.clientX - centroX;
+        const deltaY = evento.clientY - centroY;
+
+        const distanciaMaxima = 3;
+        const distancia = Math.min(
+            distanciaMaxima,
+            Math.hypot(deltaX, deltaY) * 0.015
+        );
+
+        const angulo = Math.atan2(deltaY, deltaX);
+
+        const moverX = Math.cos(angulo) * distancia;
+        const moverY = Math.sin(angulo) * distancia;
+
+        ojos.forEach(function(ojo) {
+            ojo.style.setProperty("--mirada-x", moverX + "px");
+            ojo.style.setProperty("--mirada-y", moverY + "px");
+        });
+    }
+
+    document.addEventListener("mousemove", moverOjos);
+    document.addEventListener("keydown", despertarBimo);
+    document.addEventListener("touchstart", despertarBimo);
+
+    despertarBimo();
+}
+
         function enviarMensajeBimo(event) {
             event.preventDefault();
 
@@ -1467,7 +1628,10 @@ function reaccionBimo(tipo) {
         }
 document.addEventListener("DOMContentLoaded", function() {
     const ultimaEmocion = "{{ ultima_emocion }}";
+
     actualizarBimoRegistro(ultimaEmocion);
+
+    iniciarOjosBimo();
 });
 
 
@@ -1953,6 +2117,8 @@ def panel_organizacional():
 
     promedio_bienestar = None
     distribucion = {}
+    tendencia_semanal = []
+    tendencia_mensual = []
 
     if mostrar_indicadores and registros:
         promedio_bienestar = round(
@@ -1963,6 +2129,70 @@ def panel_organizacional():
             distribucion[puntuacion] = sum(
                 1 for r in registros if r.puntuacion == puntuacion
             )
+
+        acumulado_semanal = {}
+        acumulado_mensual = {}
+
+        for registro in registros:
+            fecha_registro = registro.fecha
+            usuario_id = registro.usuario_id
+            puntuacion = registro.puntuacion
+
+            # Agrupar por semana
+            anio, semana, _ = fecha_registro.isocalendar()
+            clave_semanal = (anio, semana)
+
+            if clave_semanal not in acumulado_semanal:
+                acumulado_semanal[clave_semanal] = {}
+
+            if usuario_id not in acumulado_semanal[clave_semanal]:
+                acumulado_semanal[clave_semanal][usuario_id] = []
+
+            acumulado_semanal[clave_semanal][usuario_id].append(puntuacion)
+
+            # Agrupar por mes
+            clave_mensual = (fecha_registro.year, fecha_registro.month)
+
+            if clave_mensual not in acumulado_mensual:
+                acumulado_mensual[clave_mensual] = {}
+
+            if usuario_id not in acumulado_mensual[clave_mensual]:
+                acumulado_mensual[clave_mensual][usuario_id] = []
+
+            acumulado_mensual[clave_mensual][usuario_id].append(puntuacion)
+
+        # Calcular promedio semanal, exigiendo cinco participantes
+        for (anio, semana), trabajadores in sorted(acumulado_semanal.items()):
+            if len(trabajadores) >= 5:
+                promedios = [
+                    sum(puntuaciones) / len(puntuaciones)
+                    for puntuaciones in trabajadores.values()
+                ]
+
+                tendencia_semanal.append({
+                    "periodo": f"Semana {semana} · {anio}",
+                    "promedio": round(sum(promedios) / len(promedios), 2)
+                })
+
+        # Calcular promedio mensual, exigiendo cinco participantes
+        meses = [
+            "Enero", "Febrero", "Marzo", "Abril",
+            "Mayo", "Junio", "Julio", "Agosto",
+            "Septiembre", "Octubre", "Noviembre", "Diciembre"
+        ]
+
+        for (anio, mes), trabajadores in sorted(acumulado_mensual.items()):
+            if len(trabajadores) >= 5:
+                promedios = [
+                    sum(puntuaciones) / len(puntuaciones)
+                    for puntuaciones in trabajadores.values()
+                ]
+
+                tendencia_mensual.append({
+                    "periodo": f"{meses[mes - 1]} {anio}",
+                    "promedio": round(sum(promedios) / len(promedios), 2)
+                })
+
     return render_template_string("""
     <!DOCTYPE html>
     <html lang="es">
@@ -1971,30 +2201,230 @@ def panel_organizacional():
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Bimo | Panel organizacional</title>
         <style>
-            body {
-                font-family: Arial, sans-serif;
-                background: #eef4ff;
-                color: #263b60;
-                text-align: center;
-                padding: 40px 20px;
-            }
-            .contenedor {
-                max-width: 650px;
-                margin: auto;
-                background: white;
-                padding: 35px;
-                border-radius: 20px;
-                box-shadow: 0 8px 25px #00000012;
-            }
-            .tarjeta {
-                background: #f3f6ff;
-                padding: 20px;
-                border-radius: 12px;
-                margin: 25px 0;
-            }
-            a {
-                color: #527bea;
-            }
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, #eef4ff, #f7f9ff);
+    color: #263b60;
+    margin: 0;
+    padding: 35px 20px;
+}
+
+.contenedor {
+    max-width: 1100px;
+    margin: auto;
+    background: #ffffff;
+    padding: 35px;
+    border-radius: 24px;
+    box-shadow: 0 10px 35px rgba(38, 59, 96, 0.09);
+}
+
+h1 {
+    font-size: 32px;
+    color: #29466f;
+    margin-bottom: 12px;
+}
+
+h2 {
+    color: #31558b;
+}
+
+h3 {
+    color: #405d87;
+}
+
+p {
+    line-height: 1.6;
+}
+
+.tarjeta {
+    background: #f5f7ff;
+    padding: 25px;
+    border-radius: 18px;
+    margin: 22px 0;
+    border: 1px solid #e6ebfa;
+    box-shadow: 0 5px 15px rgba(38, 59, 96, 0.04);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.tarjeta:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 9px 22px rgba(38, 59, 96, 0.09);
+}
+
+a {
+    color: #527bea;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+    body {
+        padding: 15px 10px;
+    }
+
+    .contenedor {
+        padding: 22px 16px;
+    }
+
+    h1 {
+        font-size: 25px;
+    }
+}
+
+
+.resumen-indicadores {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin: 25px 0;
+}
+
+.tarjeta-indicador {
+    background: linear-gradient(145deg, #f3f6ff, #eaf0ff);
+    padding: 24px 15px;
+    border-radius: 17px;
+    border: 1px solid #e2eaff;
+    text-align: center;
+}
+
+.tarjeta-indicador .icono {
+    font-size: 28px;
+}
+
+.tarjeta-indicador .valor {
+    display: block;
+    font-size: 30px;
+    font-weight: 700;
+    color: #426bd0;
+    margin: 10px 0 5px;
+}
+
+.tarjeta-indicador .descripcion {
+    color: #64748b;
+    font-size: 14px;
+}
+
+.grafico-puntuaciones {
+    background: #ffffff;
+    padding: 25px;
+    border-radius: 17px;
+    border: 1px solid #e6ebfa;
+    margin-top: 22px;
+    text-align: left;
+}
+
+.fila-barra {
+    display: grid;
+    grid-template-columns: 115px 1fr 45px;
+    align-items: center;
+    gap: 12px;
+    margin: 18px 0;
+    font-size: 14px;
+}
+
+.fondo-barra {
+    height: 13px;
+    background: #edf1fa;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.relleno-barra {
+    height: 100%;
+    background: linear-gradient(90deg, #81a5f5, #527bea);
+    border-radius: 20px;
+}
+
+
+/* Distribución visual de puntuaciones Bimo */
+.lista-puntuaciones {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-top: 25px;
+}
+
+.puntuacion-item {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.puntuacion-cabecera {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.puntuacion-carita {
+    font-size: 29px;
+    width: 38px;
+    text-align: center;
+}
+
+.puntuacion-nombre {
+    font-weight: 700;
+    color: #405d87;
+    flex: 1;
+}
+
+.puntuacion-datos {
+    color: #71809a;
+    font-size: 13px;
+}
+
+.puntuacion-fondo {
+    height: 12px;
+    background: #edf1fa;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.puntuacion-relleno {
+    height: 100%;
+    background: linear-gradient(90deg, #81a5f5, #527bea);
+    border-radius: 20px;
+    transition: width 0.4s ease;
+}
+
+.nota-privacidad {
+    margin-top: 25px;
+    padding: 12px 15px;
+    background: #f3f7ff;
+    border-radius: 10px;
+    color: #71809a;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+    .puntuacion-datos {
+        width: 100%;
+        margin-left: 50px;
+    }
+}
+
+@media (max-width: 650px) {
+    .resumen-indicadores {
+        grid-template-columns: 1fr;
+    }
+
+    .fila-barra {
+        grid-template-columns: 90px 1fr 35px;
+        gap: 7px;
+    }
+}
+
         </style>
     </head>
     <body>
@@ -2007,26 +2437,177 @@ def panel_organizacional():
                 <p>Panel de bienestar organizacional.</p>
             </div>
 
+
 {% if mostrar_indicadores %}
-    <div class="tarjeta">
-        <h2>📊 Indicadores generales de bienestar</h2>
 
-        <p><strong>Trabajadores participantes:</strong> {{ participantes }}</p>
+    <h2>📊 Indicadores generales de bienestar</h2>
+    <p>Una mirada general al bienestar de los trabajadores participantes.</p>
 
-        <p><strong>Promedio general de bienestar:</strong>
-            {{ promedio_bienestar }} / 5
-        </p>
+    <div class="resumen-indicadores">
 
-        <h3>Distribución de puntuaciones</h3>
+        <div class="tarjeta-indicador">
+            <div class="icono">👥</div>
+            <span class="valor">{{ participantes }}</span>
+            <span class="descripcion">Trabajadores participantes</span>
+        </div>
+
+        <div class="tarjeta-indicador">
+            <div class="icono">💙</div>
+            <span class="valor">{{ promedio_bienestar }} / 5</span>
+            <span class="descripcion">Promedio de bienestar</span>
+        </div>
+
+        <div class="tarjeta-indicador">
+            <div class="icono">📋</div>
+            <span class="valor">{{ distribucion.values()|sum }}</span>
+            <span class="descripcion">Registros analizados</span>
+        </div>
+
+    </div>
+
+    <div class="grafico-puntuaciones">
+
+        <h3>📈 Distribución de puntuaciones</h3>
+        <p>Frecuencia de los niveles de bienestar registrados.</p>
 
         {% for puntuacion, cantidad in distribucion.items() %}
-            <p>
-                Puntuación {{ puntuacion }}:
-                {{ cantidad }} registros
-            </p>
+
+            <div class="fila-barra">
+
+                <strong>Nivel {{ puntuacion }}</strong>
+
+                <div class="fondo-barra">
+                    <div class="relleno-barra"
+                         style="width: {{ ((cantidad / (distribucion.values()|sum)) * 100)|round(0) }}%;">
+                    </div>
+                </div>
+
+                <strong>{{ cantidad }}</strong>
+
+            </div>
+
         {% endfor %}
+
+        <p style="font-size: 12px; color: #71809a;">
+            Los datos se presentan de forma agregada y no permiten
+            identificar registros individuales.
+        </p>
+
+<div class="pestanas-organizacionales">
+
+    <div class="barra-pestanas">
+        <button type="button" class="boton-pestana activa"
+                onclick="mostrarPestana('puntuaciones', this)">
+            📊 Puntuaciones
+        </button>
+
+        <button type="button" class="boton-pestana"
+                onclick="mostrarPestana('tendencia', this)">
+            📈 Tendencia
+        </button>
     </div>
+
+
+<div id="pestana-puntuaciones" class="contenido-pestana activa">
+
+    <div class="grafico-puntuaciones">
+
+        <h3>📊 Distribución de puntuaciones</h3>
+
+        <p>
+            ¿Cómo se sienten los trabajadores?
+            Distribución de las valoraciones de bienestar registradas.
+        </p>
+
+        {% set total_puntuaciones = distribucion.values()|sum %}
+
+        {% set interpretaciones = {
+            1: ('😞', 'Muy mal'),
+            2: ('🙁', 'Mal'),
+            3: ('😐', 'Regular'),
+            4: ('🙂', 'Bien'),
+            5: ('😄', 'Muy bien')
+        } %}
+
+        <div class="lista-puntuaciones">
+
+            {% for puntuacion, cantidad in distribucion.items() %}
+
+                {% set porcentaje = (cantidad / total_puntuaciones * 100) if total_puntuaciones > 0 else 0 %}
+
+                <div class="puntuacion-item">
+
+                    <div class="puntuacion-cabecera">
+
+                        <span class="puntuacion-carita">
+                            {{ interpretaciones[puntuacion][0] }}
+                        </span>
+
+                        <span class="puntuacion-nombre">
+                            {{ puntuacion }}/5 · {{ interpretaciones[puntuacion][1] }}
+                        </span>
+
+                        <span class="puntuacion-datos">
+                            {{ porcentaje|round(1) }}% · {{ cantidad }} registros
+                        </span>
+
+                    </div>
+
+                    <div class="puntuacion-fondo">
+
+                        <div class="puntuacion-relleno"
+                             style="width: {{ porcentaje }}%;">
+                        </div>
+
+                    </div>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+        <div class="nota-privacidad">
+            🔒 Los datos se presentan de forma agregada y protegida,
+            sin permitir identificar registros individuales.
+        </div>
+
+    </div>
+
+</div>
+
+    <div id="pestana-tendencia" class="contenido-pestana">
+        <div class="grafico-puntuaciones">
+            <h3>📈 Tendencia del bienestar organizacional</h3>
+            <p>Consulta cómo evoluciona el promedio de bienestar.</p>
+
+            <div class="selector-periodo">
+                <button type="button" id="boton-semanal"
+                        class="boton-periodo activo"
+                        onclick="cambiarPeriodo('semanal')">
+                    Semanal
+                </button>
+
+                <button type="button" id="boton-mensual"
+                        class="boton-periodo"
+                        onclick="cambiarPeriodo('mensual')">
+                    Mensual
+                </button>
+            </div>
+
+            <div class="contenedor-lineal">
+                <canvas id="graficoTendencia"></canvas>
+            </div>
+
+            <p id="mensaje-tendencia" class="mensaje-tendencia"></p>
+        </div>
+    </div>
+
+</div>
+
+
 {% else %}
+
     <div class="tarjeta">
         <h2>🔒 Protección de privacidad</h2>
         <p>
@@ -2035,12 +2616,295 @@ def panel_organizacional():
         </p>
         <p>Participantes actuales: {{ participantes }}</p>
     </div>
+
 {% endif %}
+
 
             <p>
                 <a href="{{ url_for('logout') }}">Cerrar sesión</a>
             </p>
         </div>
+
+<style>
+.barra-pestanas {
+    display: flex;
+    gap: 8px;
+    border-bottom: 2px solid #e6ebfa;
+    margin-top: 28px;
+    flex-wrap: wrap;
+}
+
+.boton-pestana,
+.boton-periodo {
+    border: none;
+    background: #f0f3fb;
+    color: #52698d;
+    padding: 13px 20px;
+    border-radius: 10px 10px 0 0;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.boton-pestana.activa,
+.boton-periodo.activo {
+    background: #527bea;
+    color: white;
+}
+
+.contenido-pestana {
+    display: none;
+}
+
+.contenido-pestana.activa {
+    display: block;
+}
+
+.selector-periodo {
+    display: flex;
+    gap: 10px;
+    margin: 20px 0;
+}
+
+.boton-periodo {
+    border-radius: 9px;
+}
+
+
+.contenedor-lineal {
+    position: relative;
+    width: 100%;
+    height: 360px;
+    margin: 20px 0 10px;
+    overflow: hidden;
+}
+
+.contenedor-lineal canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+
+.mensaje-tendencia {
+    color: #71809a;
+    font-size: 13px;
+}
+
+@media (max-width: 600px) {
+    .boton-pestana {
+        flex: 1;
+        padding: 11px 7px;
+        font-size: 12px;
+    }
+}
+</style>
+
+<script>
+const tendenciaSemanal = {{ tendencia_semanal | tojson }};
+const tendenciaMensual = {{ tendencia_mensual | tojson }};
+
+let periodoActual = "semanal";
+
+function mostrarPestana(nombre, boton) {
+    document.querySelectorAll(".contenido-pestana").forEach(p => {
+        p.classList.remove("activa");
+    });
+
+    document.querySelectorAll(".boton-pestana").forEach(b => {
+        b.classList.remove("activa");
+    });
+
+    document.getElementById("pestana-" + nombre).classList.add("activa");
+    boton.classList.add("activa");
+
+    if (nombre === "tendencia") {
+        dibujarTendencia();
+    }
+}
+
+function cambiarPeriodo(periodo) {
+    periodoActual = periodo;
+
+    document.getElementById("boton-semanal").classList.toggle(
+        "activo", periodo === "semanal"
+    );
+
+    document.getElementById("boton-mensual").classList.toggle(
+        "activo", periodo === "mensual"
+    );
+
+    dibujarTendencia();
+}
+
+
+function dibujarTendencia() {
+    const canvas = document.getElementById("graficoTendencia");
+    const mensaje = document.getElementById("mensaje-tendencia");
+
+    if (!canvas || !mensaje) return;
+
+    const datos = periodoActual === "semanal"
+        ? tendenciaSemanal
+        : tendenciaMensual;
+
+    const rect = canvas.getBoundingClientRect();
+    const ancho = rect.width;
+    const alto = rect.height;
+
+    if (ancho <= 0 || alto <= 0) return;
+
+    const escala = window.devicePixelRatio || 1;
+
+    canvas.width = Math.round(ancho * escala);
+    canvas.height = Math.round(alto * escala);
+
+    const ctx = canvas.getContext("2d");
+
+    ctx.setTransform(escala, 0, 0, escala, 0, 0);
+    ctx.clearRect(0, 0, ancho, alto);
+
+    if (!datos.length) {
+        mensaje.textContent =
+            "Aún no existen períodos con cinco trabajadores participantes para mostrar esta tendencia.";
+
+        return;
+    }
+
+    mensaje.textContent = datos.length === 1
+        ? "Se muestra un período disponible. Se necesitan más períodos para observar una tendencia."
+        : "Promedio de bienestar por período. Escala de 1 a 5.";
+
+    // Espacio del gráfico
+    const izquierda = 50;
+    const derecha = 25;
+    const arriba = 38;
+    const abajo = 75;
+
+    const anchoGrafico = ancho - izquierda - derecha;
+    const altoGrafico = alto - arriba - abajo;
+
+    // Escala vertical de 1 a 5
+    ctx.font = "13px Arial";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#64748b";
+
+    for (let nivel = 1; nivel <= 5; nivel++) {
+
+        const y = arriba +
+            altoGrafico * (5 - nivel) / 4;
+
+        ctx.beginPath();
+        ctx.strokeStyle = "#e7edf8";
+        ctx.lineWidth = 1;
+
+        ctx.moveTo(izquierda, y);
+        ctx.lineTo(ancho - derecha, y);
+
+        ctx.stroke();
+
+        ctx.fillText(nivel, izquierda - 12, y);
+    }
+
+    // Calcular posición de cada período
+    const puntos = datos.map((dato, i) => {
+
+        const x = datos.length === 1
+            ? izquierda + anchoGrafico / 2
+            : izquierda + i * anchoGrafico /
+              (datos.length - 1);
+
+        const y = arriba +
+            altoGrafico * (5 - dato.promedio) / 4;
+
+        return { x, y, dato };
+    });
+
+    // Dibujar línea solamente cuando existen varios períodos
+    if (puntos.length > 1) {
+
+        ctx.beginPath();
+        ctx.strokeStyle = "#527bea";
+        ctx.lineWidth = 3;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+
+        puntos.forEach((p, i) => {
+            if (i === 0) {
+                ctx.moveTo(p.x, p.y);
+            } else {
+                ctx.lineTo(p.x, p.y);
+            }
+        });
+
+        ctx.stroke();
+    }
+
+    // Dibujar puntos y etiquetas
+    puntos.forEach((p, i) => {
+
+        // Punto
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
+
+        ctx.fillStyle = "#527bea";
+        ctx.fill();
+
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Promedio
+        ctx.fillStyle = "#344b70";
+        ctx.font = "bold 12px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+
+        ctx.fillText(
+            Number(p.dato.promedio).toFixed(2),
+            p.x,
+            p.y - 10
+        );
+
+        // Etiquetas horizontales, sin rotación
+        const mostrarEtiqueta =
+            datos.length <= 8 ||
+            i % Math.ceil(datos.length / 8) === 0 ||
+            i === datos.length - 1;
+
+        if (mostrarEtiqueta) {
+
+            const partes = p.dato.periodo.split(" · ");
+
+            ctx.fillStyle = "#64748b";
+            ctx.font = "11px Arial";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+
+            ctx.fillText(
+                partes[0],
+                p.x,
+                alto - 38
+            );
+
+            if (partes[1]) {
+                ctx.fillText(
+                    partes[1],
+                    p.x,
+                    alto - 20
+                );
+            }
+        }
+    });
+}
+
+window.addEventListener("resize", () => {
+    if (document.getElementById("pestana-tendencia").classList.contains("activa")) {
+        dibujarTendencia();
+    }
+});
+</script>
+
     </body>
     </html>
 """,
@@ -2049,7 +2913,9 @@ def panel_organizacional():
         participantes=participantes,
         mostrar_indicadores=mostrar_indicadores,
         promedio_bienestar=promedio_bienestar,
-        distribucion=distribucion
+        distribucion=distribucion,
+        tendencia_semanal=tendencia_semanal,
+        tendencia_mensual=tendencia_mensual
     )
 
 def detectar_patron_bienestar(registros):
