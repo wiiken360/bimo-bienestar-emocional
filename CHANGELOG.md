@@ -2,7 +2,7 @@
 
 Este archivo registra las versiones y principales modificaciones del proyecto Bimo.
 
-## [En desarrollo] - 2026-12-08
+## [0.3.0] - 2026-12-10
 
 ### Mejoras en seguimiento personal y mascota virtual
 
@@ -12,6 +12,24 @@ Este archivo registra las versiones y principales modificaciones del proyecto Bi
 - Visualización de fecha, puntuación de bienestar y emoción asociada a cada registro.
 - Persistencia de la última emoción registrada para actualizar la expresión de Bimo al volver a ingresar.
 - Ampliación de las expresiones emocionales de Bimo según las emociones identificadas.
+- Mejora de la interacción visual y el comportamiento de la mascota virtual Bimo.
+
+### Orientación preventiva (F5)
+
+- Incorporación de detección de patrones reiterados de bajo bienestar.
+- Presentación de mensajes de orientación preventiva y acompañamiento por parte de Bimo.
+
+### Indicadores organizacionales (F6)
+
+- Incorporación de indicadores agregados de bienestar emocional por organización.
+- Aplicación de un umbral mínimo de cinco trabajadores participantes para visualizar indicadores.
+- Incorporación de tendencias semanales y mensuales.
+- Aplicación del umbral mínimo de cinco participantes para mostrar información de cada período.
+
+### Validación
+
+- 37 pruebas automatizadas aprobadas.
+- Incorporación de pruebas para verificar la detección de patrones preventivos y las condiciones de privacidad de los indicadores y tendencias.
 
 ## [0.2.0] - 2026-12-01
 
