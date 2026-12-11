@@ -114,12 +114,80 @@ class RegistroBienestar(db.Model):
         ),
     )
 
+# Catálogo de factores que pueden influir en el bienestar
+class Factor(db.Model):
+    __tablename__ = "factor"
+
+    id = db.Column(db.Integer, primary_key=True)
+    nombre = db.Column(db.String(80), unique=True, nullable=False)
+    activo = db.Column(db.Boolean, default=True, nullable=False)
+
+
+# Valoración privada de factores asociada a un registro de bienestar
+class RegistroFactor(db.Model):
+    __tablename__ = "registro_factor"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    registro_bienestar_id = db.Column(
+        db.Integer,
+        db.ForeignKey("registro_bienestar.id"),
+        nullable=False
+    )
+
+    factor_id = db.Column(
+        db.Integer,
+        db.ForeignKey("factor.id"),
+        nullable=False
+    )
+
+    puntuacion = db.Column(db.Integer, nullable=False)
+
+    registro_bienestar = db.relationship(
+        "RegistroBienestar",
+        backref=db.backref("factores", lazy=True)
+    )
+
+    factor = db.relationship("Factor")
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "registro_bienestar_id",
+            "factor_id",
+            name="uq_registro_factor"
+        ),
+        db.CheckConstraint(
+            "puntuacion BETWEEN 1 AND 5",
+            name="ck_puntuacion_factor"
+        ),
+    )
 
 # Crear las tablas al ejecutar la aplicación normalmente.
 # Durante las pruebas se utilizará una base de datos independiente.
 if os.environ.get("BIMO_TESTING") != "1":
     with app.app_context():
         db.create_all()
+
+        factores_iniciales = [
+            "Energía",
+            "Estrés",
+            "Relaciones",
+            "Carga de trabajo",
+            "Descanso",
+            "Ambiente laboral",
+            "Situación personal",
+            "Situación económica"
+        ]
+
+        for nombre in factores_iniciales:
+            factor_existente = Factor.query.filter_by(
+                nombre=nombre
+            ).first()
+
+            if factor_existente is None:
+                db.session.add(Factor(nombre=nombre))
+
+        db.session.commit()
 
 LOGIN_PAGINA = """
 <!DOCTYPE html>
@@ -1018,6 +1086,125 @@ PAGINA = """
     object-fit: contain;
 }
 
+/* Pestañas internas de Mi evolución */
+.pestanas-evolucion {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 25px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e2e9f5;
+}
+
+.pestana-evolucion {
+    padding: 13px 20px;
+    border: none;
+    border-radius: 12px;
+    background: #f0f4ff;
+    color: #53617a;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.pestana-evolucion:hover {
+    background: #e3ebff;
+}
+
+.pestana-evolucion.activa {
+    background: #6387e8;
+    color: white;
+    box-shadow: 0 4px 12px #6387e840;
+}
+
+.contenido-evolucion {
+    display: none;
+    animation: aparecerEvolucion 0.25s ease;
+}
+
+.contenido-evolucion.activa {
+    display: block;
+}
+/* Selector visual de factores */
+.opciones-factores {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 18px 0 25px;
+}
+
+.opcion-factor {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 15px;
+    background: #f7f9ff;
+    border: 1px solid #e2e9f5;
+    border-radius: 13px;
+    cursor: pointer;
+    color: #53617a;
+    font-size: 14px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.opcion-factor:hover {
+    background: #eef3ff;
+    border-color: #a9bdf5;
+    transform: translateY(-2px);
+}
+
+.opcion-factor:has(input:checked) {
+    background: color-mix(in srgb, var(--color-factor) 12%, white);
+    border: 1px solid var(--color-factor);
+    color: var(--color-factor);
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--color-factor) 18%, transparent);
+}
+
+.opcion-factor input {
+    accent-color: var(--color-factor, #6387e8);
+}
+
+.opcion-factor input {
+    width: 17px;
+    height: 17px;
+    accent-color: #6387e8;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.selector-factor h3 {
+    color: #34415a;
+    margin-bottom: 5px;
+}
+
+@media (max-width: 600px) {
+    .opciones-factores {
+        grid-template-columns: 1fr;
+    }
+}
+@keyframes aparecerEvolucion {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (max-width: 600px) {
+    .pestanas-evolucion {
+        flex-direction: column;
+    }
+
+    .pestana-evolucion {
+        width: 100%;
+    }
+}
+
     </style>
 </head>
 
@@ -1130,6 +1317,134 @@ PAGINA = """
 
                     <br>
 
+<style>
+.factores-bienestar {
+    margin-top: 22px;
+    text-align: left;
+}
+
+.factores-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.factor-card {
+    background: #ffffff;
+    border: 1px solid #e5eaf2;
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: 0 2px 7px rgba(0,0,0,0.04);
+}
+
+.factor-nombre {
+    font-weight: 700;
+    color: #34445f;
+    margin-bottom: 12px;
+}
+
+.factor-opciones {
+    display: flex;
+    gap: 5px;
+}
+
+.factor-opciones input {
+    display: none;
+}
+
+.factor-opciones label {
+    flex: 1;
+    text-align: center;
+    cursor: pointer;
+}
+
+.factor-opciones label span {
+    display: block;
+    padding: 7px 2px;
+    border-radius: 6px;
+    background: #edf1f6;
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.factor-opciones input:checked + span {
+    background: #3985ee;
+    color: white;
+}
+
+.factor-limpiar {
+    margin-top: 9px;
+    font-size: 12px;
+    color: #718096;
+}
+
+@media (max-width: 600px) {
+    .factores-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<div class="factores-bienestar">
+
+    <h3>🌱 ¿Qué factores influyeron en tu bienestar hoy?</h3>
+
+    <p style="font-size: 14px; color: #718096;">
+        Selecciona los factores que quieras valorar.
+        Todos son opcionales.
+    </p>
+
+    <div class="factores-grid">
+
+        {% for factor in factores %}
+
+        <div class="factor-card">
+
+            <div class="factor-nombre">
+                {{ factor.nombre }}
+            </div>
+
+            <div class="factor-opciones">
+
+                {% for numero in range(1, 6) %}
+
+                <label>
+                    <input
+                        type="radio"
+                        name="factor_{{ factor.id }}"
+                        value="{{ numero }}"
+                    >
+                    <span>{{ numero }}</span>
+                </label>
+
+                {% endfor %}
+
+            </div>
+
+            <label class="factor-limpiar">
+                <input
+                    type="radio"
+                    name="factor_{{ factor.id }}"
+                    value=""
+                    checked
+                >
+                Sin respuesta
+            </label>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <p style="font-size: 12px; color: #718096; margin-top: 14px;">
+        🔒 Tus valoraciones son privadas y solo tú puedes consultarlas.
+    </p>
+
+</div>
+
                     <button type="submit" class="boton-principal">
                         Guardar mi registro
                     </button>
@@ -1157,44 +1472,117 @@ PAGINA = """
         </section>
 
 
-        <!-- SECCIÓN EVOLUCIÓN -->
-        <section id="seccion-evolucion" class="seccion">
 
-            <div class="encabezado">
-                <h1>Mi evolución</h1>
-                <p>Observa cómo ha evolucionado tu bienestar.</p>
-            </div>
+<!-- SECCIÓN EVOLUCIÓN -->
+<section id="seccion-evolucion" class="seccion">
 
-            <div class="tarjeta">
+    <div class="encabezado">
+        <h1>Mi evolución</h1>
+        <p>Observa cómo ha evolucionado tu bienestar.</p>
+    </div>
 
-                <h2>📊 Mi evolución de bienestar</h2>
+    <div class="tarjeta">
 
-                {% if registros %}
+        <!-- PESTAÑAS INTERNAS -->
+        <div class="pestanas-evolucion">
 
-<div id="graficoBienestar" style="width: 100%; overflow-x: auto;">
-    <svg id="graficoLineas"
+            <button
+                type="button"
+                class="pestana-evolucion activa"
+                onclick="mostrarPestanaEvolucion('bienestar', this)">
+                📊 Mi evolución de bienestar
+            </button>
+
+            <button
+                type="button"
+                class="pestana-evolucion"
+                onclick="mostrarPestanaEvolucion('factores', this)">
+                🌱 Mi evolución de factores
+            </button>
+
+        </div>
+
+        <!-- PESTAÑA BIENESTAR -->
+        <div id="contenido-bienestar" class="contenido-evolucion activa">
+
+            <h2>📊 Mi evolución de bienestar</h2>
+
+            {% if registros %}
+
+                <div id="graficoBienestar" style="width: 100%; overflow-x: auto;">
+                    <svg id="graficoLineas"
+                         viewBox="0 0 700 300"
+                         style="width: 100%; min-width: 500px; display: block;">
+                    </svg>
+                </div>
+
+                <p class="nota">
+                    Evolución de tus últimos registros de bienestar.
+                </p>
+
+            {% else %}
+
+                <p class="sin-registros">
+                    Aún no tienes registros para mostrar tu evolución.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+        <!-- PESTAÑA FACTORES -->
+        <div id="contenido-factores" class="contenido-evolucion">
+
+            <h2>🌱 Mi evolución de factores</h2>
+
+            <p>
+                Observa cómo han cambiado los factores que influyen
+                en tu bienestar a lo largo del tiempo.
+            </p>
+
+<div class="selector-factor">
+
+    <h3>¿Qué factores quieres comparar?</h3>
+
+    <p class="nota">
+        Puedes seleccionar uno o varios factores.
+    </p>
+
+    <div class="opciones-factores">
+
+        {% for factor in factores %}
+        <label class="opcion-factor">
+            <input
+                type="checkbox"
+                class="check-factor"
+                value="{{ factor.nombre }}"
+                onchange="dibujarGraficoFactor()">
+
+            <span>{{ factor.nombre }}</span>
+        </label>
+        {% endfor %}
+
+    </div>
+
+</div>
+
+<div id="graficoFactorContenedor"
+     style="width: 100%; overflow-x: auto;">
+
+    <svg id="graficoFactor"
          viewBox="0 0 700 300"
          style="width: 100%; min-width: 500px; display: block;">
     </svg>
+
 </div>
 
+<div id="detalleFactor"></div>
 
-                    <p class="nota">
-                        Evolución de tus últimos registros de bienestar.
-                    </p>
+        </div>
 
-                {% else %}
+    </div>
 
-                    <p class="sin-registros">
-                        Aún no tienes registros para mostrar tu evolución.
-                    </p>
-
-                {% endif %}
-
-            </div>
-
-        </section>
-
+</section>
 
         <!-- SECCIÓN HISTORIAL -->
         <section id="seccion-historial" class="seccion">
@@ -1646,6 +2034,17 @@ const registrosGrafico = [
     {% endfor %}
 ];
 
+// Datos privados de las valoraciones de factores del trabajador
+const registrosFactoresGrafico = [
+    {% for valor in registros_factores %}
+    {
+        fecha: "{{ valor.registro_bienestar.fecha.strftime('%d/%m/%Y') }}",
+        factor: {{ valor.factor.nombre|tojson }},
+        puntuacion: {{ valor.puntuacion }}
+    },
+    {% endfor %}
+];
+
 // Dibujar gráfico de evolución
 function dibujarGraficoBienestar() {
     const svg = document.getElementById("graficoLineas");
@@ -1825,6 +2224,216 @@ function mostrarDetalleRegistro(registro) {
 // Dibujar al cargar la página
 dibujarGraficoBienestar();
 
+// Cambiar entre las pestañas de Mi evolución
+function mostrarPestanaEvolucion(nombre, boton) {
+    document.querySelectorAll(".contenido-evolucion").forEach(
+        contenido => contenido.classList.remove("activa")
+    );
+
+    document.querySelectorAll(".pestana-evolucion").forEach(
+        pestana => pestana.classList.remove("activa")
+    );
+
+    const contenidoSeleccionado = document.getElementById(
+        "contenido-" + nombre
+    );
+
+    if (contenidoSeleccionado) {
+        contenidoSeleccionado.classList.add("activa");
+    }
+
+    if (boton) {
+        boton.classList.add("activa");
+    }
+}
+// Dibujar gráfico de evolución de factores
+// Gráfico comparativo de evolución de factores
+function dibujarGraficoFactor() {
+
+    const grafico = document.getElementById("graficoFactor");
+    const detalle = document.getElementById("detalleFactor");
+
+    const seleccionados = Array.from(
+        document.querySelectorAll(".check-factor:checked")
+    ).map(check => check.value);
+
+    grafico.innerHTML = "";
+    detalle.innerHTML = "";
+
+    if (seleccionados.length === 0) {
+        grafico.innerHTML = `
+            <text x="350" y="150"
+                  text-anchor="middle"
+                  fill="#718096"
+                  font-size="15">
+                Selecciona uno o varios factores para comparar.
+            </text>`;
+        return;
+    }
+
+const coloresFactores = {
+    "Energía": "#6387e8",
+    "Estrés": "#28a879",
+    "Relaciones": "#ed9b42",
+    "Carga de trabajo": "#a477d5",
+    "Descanso": "#e16b91",
+    "Ambiente laboral": "#35a6b8",
+    "Situación personal": "#8996a8",
+    "Situación económica": "#c0a13d"
+};
+// Aplicar a cada tarjeta el color de su factor
+document.querySelectorAll(".opcion-factor").forEach(opcion => {
+    const nombreFactor = opcion.querySelector("input").value;
+    const color = coloresFactores[nombreFactor] || "#6387e8";
+
+    opcion.style.setProperty("--color-factor", color);
+});
+
+    const ancho = 700;
+    const alto = 300;
+    const izquierda = 65;
+    const derecha = 25;
+    const arriba = 30;
+    const abajo = 55;
+
+    const anchoUtil = ancho - izquierda - derecha;
+    const altoUtil = alto - arriba - abajo;
+
+    const fechas = [...new Set(
+        registrosFactoresGrafico.map(registro => registro.fecha)
+    )];
+
+    const obtenerY = puntuacion =>
+        arriba + ((5 - puntuacion) / 4) * altoUtil;
+
+    const obtenerX = indice => {
+        if (fechas.length === 1) {
+            return izquierda + anchoUtil / 2;
+        }
+
+        return izquierda +
+            (indice / (fechas.length - 1)) * anchoUtil;
+    };
+
+    // Dibujar escala vertical de 1 a 5
+    for (let nivel = 1; nivel <= 5; nivel++) {
+
+        const y = obtenerY(nivel);
+
+        grafico.innerHTML += `
+            <line x1="${izquierda}" y1="${y}"
+                  x2="${ancho - derecha}" y2="${y}"
+                  stroke="#e2e8f0"
+                  stroke-dasharray="4 4"/>
+
+            <text x="${izquierda - 15}" y="${y + 5}"
+                  text-anchor="end"
+                  fill="#718096"
+                  font-size="12">
+                ${nivel}
+            </text>`;
+    }
+
+    // Dibujar fechas del eje horizontal
+    fechas.forEach((fecha, indice) => {
+
+        const x = obtenerX(indice);
+
+        grafico.innerHTML += `
+            <text x="${x}" y="${alto - 20}"
+                  text-anchor="middle"
+                  fill="#718096"
+                  font-size="10">
+                ${fecha}
+            </text>`;
+    });
+
+    // Dibujar una línea por cada factor seleccionado
+    seleccionados.forEach((factor, indiceFactor) => {
+
+const color = coloresFactores[factor] || "#6387e8";
+
+        const datos = registrosFactoresGrafico.filter(
+            registro => registro.factor === factor
+        );
+
+        const puntos = datos.map(dato => {
+
+            const indiceFecha = fechas.indexOf(dato.fecha);
+
+            return {
+                x: obtenerX(indiceFecha),
+                y: obtenerY(dato.puntuacion),
+                puntuacion: dato.puntuacion,
+                fecha: dato.fecha
+            };
+
+        });
+
+        // Unir los puntos disponibles del factor
+        if (puntos.length > 1) {
+
+            const coordenadas = puntos.map(
+                punto => `${punto.x},${punto.y}`
+            ).join(" ");
+
+            grafico.innerHTML += `
+                <polyline points="${coordenadas}"
+                          fill="none"
+                          stroke="${color}"
+                          stroke-width="3"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"/>`;
+        }
+
+        // Dibujar puntos y puntuaciones
+        puntos.forEach(punto => {
+
+            grafico.innerHTML += `
+                <circle cx="${punto.x}" cy="${punto.y}"
+                        r="6"
+                        fill="${color}"
+                        stroke="white"
+                        stroke-width="2">
+                    <title>
+                        ${factor}: ${punto.puntuacion}/5
+                        - ${punto.fecha}
+                    </title>
+                </circle>
+
+                <text x="${punto.x}"
+                      y="${punto.y - 12}"
+                      text-anchor="middle"
+                      fill="${color}"
+                      font-size="12"
+                      font-weight="bold">
+                    ${punto.puntuacion}
+                </text>`;
+        });
+
+        // Nombre y color del factor en la leyenda
+        const leyendaY = 18 + indiceFactor * 18;
+
+        grafico.innerHTML += `
+            <rect x="480" y="${leyendaY - 9}"
+                  width="10" height="10"
+                  rx="3"
+                  fill="${color}"/>
+
+            <text x="495" y="${leyendaY}"
+                  fill="#53617a"
+                  font-size="11">
+                ${factor}
+            </text>`;
+    });
+
+    detalle.innerHTML = `
+        <p class="nota">
+            Comparación de ${seleccionados.length} factor(es).
+            Escala de valoración de 1 a 5.
+            Solo se muestran las fechas con valoraciones registradas.
+        </p>`;
+}
     </script>
 
 </body>
@@ -3029,12 +3638,37 @@ def inicio():
                     registro.puntuacion = puntuacion
                     registro.emocion = emocion
 
+                db.session.flush()
+
+                # Eliminar valoraciones anteriores de este registro
+                RegistroFactor.query.filter_by(
+                    registro_bienestar_id=registro.id
+                ).delete()
+
+                # Guardar las nuevas valoraciones seleccionadas
+                for factor in Factor.query.filter_by(activo=True).all():
+                    valor = request.form.get(f"factor_{factor.id}")
+
+                    if valor:
+                        puntuacion_factor = int(valor)
+
+                        if puntuacion_factor not in range(1, 6):
+                            raise ValueError("Valoración de factor no válida")
+
+                        nueva_valoracion = RegistroFactor(
+                            registro_bienestar_id=registro.id,
+                            factor_id=factor.id,
+                            puntuacion=puntuacion_factor
+                        )
+
+                        db.session.add(nueva_valoracion)
+
                 db.session.commit()
 
                 mensaje = "¡Tu registro se guardó correctamente!"
                 consejo = obtener_consejo(puntuacion, emocion)
 
-            except (ValueError, KeyError):
+            except (ValueError, KeyError, TypeError):
                 db.session.rollback()
                 mensaje = "No pudimos guardar el registro."
                 consejo = "Selecciona una puntuación y una emoción válidas."
@@ -3044,6 +3678,18 @@ def inicio():
     ).order_by(
         RegistroBienestar.fecha.desc()
     ).limit(7).all()
+    registros_factores = db.session.query(
+    RegistroFactor
+).join(
+    RegistroBienestar
+).filter(
+    RegistroBienestar.usuario_id == current_user.id
+).order_by(
+    RegistroBienestar.fecha.asc()
+).all()
+    factores = Factor.query.filter_by(
+    activo=True
+).order_by(Factor.id).all()
     ultima_emocion = registros[0].emocion if registros else "calma"
     alerta_preventiva = detectar_patron_bienestar(registros)
 
@@ -3052,6 +3698,8 @@ def inicio():
     mensaje=mensaje,
     consejo=consejo,
     registros=registros,
+    factores=factores,
+    registros_factores=registros_factores,
     ultima_emocion=ultima_emocion,
     alerta_preventiva=alerta_preventiva
 )

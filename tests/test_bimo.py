@@ -846,3 +846,18 @@ def test_f6_tendencia_mensual_exige_cinco_participantes_en_el_periodo(cliente):
 
     assert respuesta.status_code == 200
     assert "const tendenciaMensual = [];" in contenido
+
+def test_trabajador_visualiza_seccion_historial(cliente):
+    cliente.post(
+        "/login",
+        data={
+            "correo": "trabajador@test.cl",
+            "contrasena": "Prueba12345"
+        }
+    )
+
+    respuesta = cliente.get("/")
+
+    assert respuesta.status_code == 200
+    assert b"Mi historial" in respuesta.data
+    assert b"seccion-historial" in respuesta.data
