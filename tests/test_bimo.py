@@ -739,3 +739,110 @@ def test_trabajador_puede_cambiar_contrasena_e_iniciar_sesion(cliente):
 
     assert nuevo_login.status_code == 200
     assert b"Mis registros recientes" in nuevo_login.data
+
+
+def test_f6_tendencia_semanal_exige_cinco_participantes_en_el_periodo(cliente):
+    organizacion = Organizacion.query.first()
+
+    trabajadores = [
+        Usuario.query.filter_by(correo="trabajador@test.cl").first(),
+        Usuario.query.filter_by(correo="trabajador2@test.cl").first()
+    ]
+
+    for i in range(3, 6):
+        trabajador = Usuario(
+            nombre=f"Trabajador {i}",
+            correo=f"trabajador{i}@test.cl",
+            contrasena_hash=generate_password_hash("Prueba12345"),
+            rol="trabajador",
+            organizacion_id=organizacion.id,
+            activo=True
+        )
+        db.session.add(trabajador)
+        trabajadores.append(trabajador)
+
+    db.session.flush()
+
+    # Cuatro trabajadores participan en una semana
+    for trabajador in trabajadores[:4]:
+        db.session.add(RegistroBienestar(
+            fecha=date(2026, 12, 1),
+            puntuacion=3,
+            emocion="calma",
+            usuario_id=trabajador.id
+        ))
+
+    # El quinto participa en otra semana del mismo mes
+    db.session.add(RegistroBienestar(
+        fecha=date(2026, 12, 15),
+        puntuacion=4,
+        emocion="alegria",
+        usuario_id=trabajadores[4].id
+    ))
+
+    db.session.commit()
+
+    cliente.post("/login", data={
+        "correo": "organizacion@test.cl",
+        "contrasena": "OrgPrueba123"
+    })
+
+    respuesta = cliente.get("/organizacional")
+    contenido = respuesta.get_data(as_text=True)
+
+    assert respuesta.status_code == 200
+    assert "const tendenciaSemanal = [];" in contenido
+    assert "Diciembre 2026" in contenido
+
+
+def test_f6_tendencia_mensual_exige_cinco_participantes_en_el_periodo(cliente):
+    organizacion = Organizacion.query.first()
+
+    trabajadores = [
+        Usuario.query.filter_by(correo="trabajador@test.cl").first(),
+        Usuario.query.filter_by(correo="trabajador2@test.cl").first()
+    ]
+
+    for i in range(3, 6):
+        trabajador = Usuario(
+            nombre=f"Trabajador {i}",
+            correo=f"trabajador{i}@test.cl",
+            contrasena_hash=generate_password_hash("Prueba12345"),
+            rol="trabajador",
+            organizacion_id=organizacion.id,
+            activo=True
+        )
+        db.session.add(trabajador)
+        trabajadores.append(trabajador)
+
+    db.session.flush()
+
+    # Cuatro trabajadores participan durante diciembre
+    for trabajador in trabajadores[:4]:
+        db.session.add(RegistroBienestar(
+            fecha=date(2026, 12, 1),
+            puntuacion=3,
+            emocion="calma",
+            usuario_id=trabajador.id
+        ))
+
+    # El quinto participa durante enero
+    db.session.add(RegistroBienestar(
+        fecha=date(2027, 1, 15),
+        puntuacion=4,
+        emocion="alegria",
+        usuario_id=trabajadores[4].id
+    ))
+
+    db.session.commit()
+
+    cliente.post("/login", data={
+        "correo": "organizacion@test.cl",
+        "contrasena": "OrgPrueba123"
+    })
+
+    respuesta = cliente.get("/organizacional")
+    contenido = respuesta.get_data(as_text=True)
+
+    assert respuesta.status_code == 200
+    assert "const tendenciaMensual = [];" in contenido
