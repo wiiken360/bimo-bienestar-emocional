@@ -2,6 +2,24 @@
 
 Este archivo registra las versiones y principales modificaciones del proyecto Bimo.
 
+## [0.4.0] - 2026-12-11
+
+### Seguimiento comparativo de factores de bienestar
+
+- Incorporación de una nueva pestaña «Mi evolución de factores» dentro de la sección de seguimiento personal.
+- Implementación de un gráfico de líneas comparativo que permite visualizar simultáneamente varios factores de bienestar.
+- Incorporación de selección múltiple para activar y desactivar los factores que se desean comparar.
+- Asignación de colores diferenciados y permanentes para cada factor.
+- Incorporación de puntuaciones numéricas sobre los puntos del gráfico.
+- Visualización de fechas y valoraciones registradas en una escala de 1 a 5.
+- Protección de la información individual, manteniendo las valoraciones de factores disponibles únicamente para el trabajador correspondiente.
+- Mejora visual del selector mediante tarjetas interactivas con colores asociados a cada factor.
+
+### Validación
+
+- 38 pruebas automatizadas aprobadas.
+- Verificación de funcionamiento de las funcionalidades existentes después de incorporar las mejoras.
+
 ## [0.3.0] - 2026-12-10
 
 ### Mejoras en seguimiento personal y mascota virtual
