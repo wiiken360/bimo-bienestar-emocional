@@ -6,7 +6,7 @@ os.environ["BIMO_TESTING"] = "1"
 
 import pytest
 
-from app import app, db, Usuario, Organizacion, RegistroBienestar, obtener_consejo, detectar_patron_bienestar
+from app import app, db, Usuario, Organizacion, RegistroBienestar, RegistroFactor, Factor, obtener_consejo, detectar_patron_bienestar
 from werkzeug.security import generate_password_hash
 
 # Base de datos temporal en memoria.
@@ -22,6 +22,13 @@ def cliente():
         assert db.engine.url.database in (None, "")
 
         db.create_all()
+        factores = [
+            Factor(nombre="Energía", activo=True),
+            Factor(nombre="Estrés", activo=True)
+        ]
+
+        db.session.add_all(factores)
+        db.session.commit()
 
         organizacion = Organizacion(
             nombre="Organizacion de Prueba",
@@ -861,3 +868,151 @@ def test_trabajador_visualiza_seccion_historial(cliente):
     assert respuesta.status_code == 200
     assert b"Mi historial" in respuesta.data
     assert b"seccion-historial" in respuesta.data
+
+
+def test_trabajador_puede_guardar_factores_de_bienestar(cliente):
+    cliente.post("/login", data={
+        "correo": "trabajador@test.cl",
+        "contrasena": "Prueba12345"
+    })
+
+    respuesta = cliente.post("/", data={
+        "puntuacion": "4",
+        "emocion": "calma",
+        "factor_1": "5",
+        "factor_2": "2"
+    })
+
+    trabajador = Usuario.query.filter_by(
+        correo="trabajador@test.cl"
+    ).first()
+
+    registro = RegistroBienestar.query.filter_by(
+        usuario_id=trabajador.id,
+        fecha=date.today()
+    ).first()
+
+    assert respuesta.status_code == 200
+    assert registro is not None
+    assert len(registro.factores) == 2
+
+
+def test_trabajador_puede_guardar_bienestar_sin_factores(cliente):
+    cliente.post("/login", data={
+        "correo": "trabajador@test.cl",
+        "contrasena": "Prueba12345"
+    })
+
+    respuesta = cliente.post("/", data={
+        "puntuacion": "4",
+        "emocion": "calma"
+    })
+
+    trabajador = Usuario.query.filter_by(
+        correo="trabajador@test.cl"
+    ).first()
+
+    registro = RegistroBienestar.query.filter_by(
+        usuario_id=trabajador.id,
+        fecha=date.today()
+    ).first()
+
+    assert respuesta.status_code == 200
+    assert registro is not None
+    assert len(registro.factores) == 0
+
+
+def test_actualizar_registro_reemplaza_factores_anteriores(cliente):
+    cliente.post("/login", data={
+        "correo": "trabajador@test.cl",
+        "contrasena": "Prueba12345"
+    })
+
+    # Primer registro: Energía y Estrés.
+    cliente.post("/", data={
+        "puntuacion": "2",
+        "emocion": "estres",
+        "factor_1": "2",
+        "factor_2": "5"
+    })
+
+    # Segundo registro del mismo día: solo Energía.
+    respuesta = cliente.post("/", data={
+        "puntuacion": "4",
+        "emocion": "calma",
+        "factor_1": "4"
+    })
+
+    trabajador = Usuario.query.filter_by(
+        correo="trabajador@test.cl"
+    ).first()
+
+    registro = RegistroBienestar.query.filter_by(
+        usuario_id=trabajador.id,
+        fecha=date.today()
+    ).first()
+
+    assert respuesta.status_code == 200
+    assert registro is not None
+    assert registro.puntuacion == 4
+    assert registro.emocion == "calma"
+    assert len(registro.factores) == 1
+    assert registro.factores[0].factor.nombre == "Energía"
+    assert registro.factores[0].puntuacion == 4
+
+
+def test_trabajador_solo_recibe_sus_propios_factores(cliente):
+    trabajador1 = Usuario.query.filter_by(
+        correo="trabajador@test.cl"
+    ).first()
+
+    trabajador2 = Usuario.query.filter_by(
+        correo="trabajador2@test.cl"
+    ).first()
+
+    factor = Factor.query.filter_by(nombre="Energía").first()
+
+    registro1 = RegistroBienestar(
+        fecha=date.today(),
+        puntuacion=4,
+        emocion="calma",
+        usuario_id=trabajador1.id
+    )
+
+    registro2 = RegistroBienestar(
+        fecha=date.today(),
+        puntuacion=2,
+        emocion="estres",
+        usuario_id=trabajador2.id
+    )
+
+    db.session.add_all([registro1, registro2])
+    db.session.flush()
+
+    valoracion1 = RegistroFactor(
+        registro_bienestar_id=registro1.id,
+        factor_id=factor.id,
+        puntuacion=5
+    )
+
+    valoracion2 = RegistroFactor(
+        registro_bienestar_id=registro2.id,
+        factor_id=factor.id,
+        puntuacion=1
+    )
+
+    db.session.add_all([valoracion1, valoracion2])
+    db.session.commit()
+
+    cliente.post("/login", data={
+        "correo": "trabajador@test.cl",
+        "contrasena": "Prueba12345"
+    })
+
+    respuesta = cliente.get("/")
+    contenido = respuesta.get_data(as_text=True)
+
+    assert respuesta.status_code == 200
+    assert "registrosFactoresGrafico" in contenido
+    assert "puntuacion: 5" in contenido
+    assert "puntuacion: 1" not in contenido
