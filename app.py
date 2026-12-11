@@ -1815,35 +1815,63 @@ function alternarBimo() {
             contenedor.scrollTop = contenedor.scrollHeight;
         }
 
-        // Respuestas a las opciones iniciales
-        function seleccionarOpcion(opcion) {
 
-            const respuestas = {
-                sentimientos:
-                    "Te escucho. 💙 ¿Quieres contarme qué ha pasado o cómo te has sentido últimamente?",
+// ============================================
+// CHATBOT BIMО - CONVERSACIÓN Y RESPUESTAS
+// ============================================
 
-                relajacion:
-                    "Vamos a hacer una pausa. 🌿 Inhala lentamente, mantén el aire unos segundos y exhala con calma. Repite a tu ritmo.",
-
-                consejo:
-                    "Un pequeño paso también es un avance. 😊 Date un momento para reconocer qué necesitas hoy y qué puedes hacer por ti."
-            };
-
-            const preguntas = {
-                sentimientos: "Quiero hablar de cómo me siento",
-                relajacion: "Necesito relajarme",
-                consejo: "Quiero recibir un consejo"
-            };
-
-            agregarMensajeBimo(preguntas[opcion], "usuario");
-            agregarMensajeBimo(respuestas[opcion], "bimo");
-        }
-
-        // Enviar mensajes escritos por el trabajador
+let temaPendienteBimo = null;
 
 
+// ============================================
+// OPCIONES INICIALES DEL CHAT
+// ============================================
+
+function seleccionarOpcion(opcion) {
+
+    const preguntas = {
+        sentimientos: "Quiero hablar de cómo me siento",
+        relajacion: "Necesito relajarme",
+        consejo: "Quiero recibir un consejo"
+    };
+
+    agregarMensajeBimo(
+        preguntas[opcion] || "Quiero conversar con Bimo",
+        "usuario"
+    );
+
+    let respuesta = "";
+
+    if (opcion === "sentimientos") {
+        temaPendienteBimo = "sentimientos";
+        respuesta = "¡Claro que sí! 💙 Estoy aquí para escucharte. ¿Cómo te has sentido últimamente? Puedes contarme si has estado feliz, triste, estresado, preocupado, enojado o si simplemente no sabes bien qué te pasa.";
+    }
+
+    else if (opcion === "relajacion") {
+        temaPendienteBimo = "relajacion";
+        respuesta = "Vamos a buscar un momento de tranquilidad. 🌿 Podemos probar una respiración pausada, escuchar música, hacer una pequeña caminata o simplemente descansar unos minutos. ¿Qué te gustaría intentar?";
+    }
+
+    else if (opcion === "consejo") {
+        temaPendienteBimo = "consejo";
+        respuesta = "¡Por supuesto! 😊 A veces conversar ayuda a mirar las cosas de otra manera. ¿Sobre qué necesitas un consejo? Puede ser algo del trabajo, una decisión, tus relaciones personales, la organización de tus tareas o el autocuidado.";
+    }
+
+    else {
+        temaPendienteBimo = null;
+        respuesta = "¡Aquí estoy! 💙 Cuéntame qué tienes en mente.";
+    }
+
+    agregarMensajeBimo(respuesta, "bimo");
+}
+
+
+// ============================================
+// REACCIÓN EMOCIONAL DE BIMО
+// ============================================
 
 function reaccionBimo(tipo) {
+
     const expresiones = {
         "bimo-feliz": "bimo_alegria.png",
         "bimo-triste": "bimo_tristeza.png",
@@ -1856,12 +1884,16 @@ function reaccionBimo(tipo) {
 
     const imagen = expresiones[tipo] || "bimo_calma.png";
 
-    // La reacción emocional se refleja en el chat,
-    // no en la mascota flotante.
     cambiarExpresionBimo(imagen);
 }
 
+
+// ============================================
+// PARPADEO DE BIMО
+// ============================================
+
 function iniciarParpadeoBimo() {
+
     const personaje = document.getElementById("personajeBimo");
 
     if (!personaje) return;
@@ -1872,19 +1904,24 @@ function iniciarParpadeoBimo() {
     personaje.src = ojosAbiertos;
 
     function programarParpadeo() {
+
         const espera = 4000 + Math.random() * 2000;
 
         setTimeout(function() {
+
             if (personaje.offsetParent !== null) {
+
                 personaje.src = ojosCerrados;
 
                 setTimeout(function() {
                     personaje.src = ojosAbiertos;
                     programarParpadeo();
                 }, 220);
+
             } else {
                 programarParpadeo();
             }
+
         }, espera);
     }
 
@@ -1892,7 +1929,12 @@ function iniciarParpadeoBimo() {
 }
 
 
+// ============================================
+// MOVIMIENTO DE OJOS DE BIMО
+// ============================================
+
 function iniciarOjosBimo() {
+
     const mascota = document.querySelector(".bimo-avatar");
     const ojos = document.querySelectorAll(".bimo-avatar .ojo");
 
@@ -1901,6 +1943,7 @@ function iniciarOjosBimo() {
     let temporizadorSueno;
 
     function despertarBimo() {
+
         mascota.classList.remove("dormido");
 
         clearTimeout(temporizadorSueno);
@@ -1911,6 +1954,7 @@ function iniciarOjosBimo() {
     }
 
     function moverOjos(evento) {
+
         despertarBimo();
 
         const rect = mascota.getBoundingClientRect();
@@ -1922,6 +1966,7 @@ function iniciarOjosBimo() {
         const deltaY = evento.clientY - centroY;
 
         const distanciaMaxima = 3;
+
         const distancia = Math.min(
             distanciaMaxima,
             Math.hypot(deltaX, deltaY) * 0.015
@@ -1945,75 +1990,842 @@ function iniciarOjosBimo() {
     despertarBimo();
 }
 
-        function enviarMensajeBimo(event) {
-            event.preventDefault();
 
-            const campo = document.getElementById("textoBimo");
-            const texto = campo.value.trim();
+// ============================================
+// ENVÍO Y PROCESAMIENTO DE MENSAJES
+// ============================================
 
-            if (!texto) return;
+function enviarMensajeBimo(event) {
 
-            agregarMensajeBimo(texto, "usuario");
-            campo.value = "";
+    event.preventDefault();
 
-            const mensaje = texto.toLowerCase();
-            let reaccion = "bimo-calma";
-            let respuesta = "";
+    const campo = document.getElementById("textoBimo");
 
-            if (mensaje.includes("triste") ||
-                mensaje.includes("mal") ||
-                mensaje.includes("pena")) {
-                reaccion = "bimo-triste";
+    const texto = campo.value.trim();
 
-                respuesta = "Lamento que estés pasando por un momento difícil. 💙 ¿Quieres contarme un poco más? Recuerda que no tienes que enfrentar todo a solas.";
+    if (!texto) return;
 
-            } else if (mensaje.includes("estres") ||
-                       mensaje.includes("ansiedad") ||
-                       mensaje.includes("nervios")) {
-                       reaccion = "bimo-estres";
+    agregarMensajeBimo(texto, "usuario");
 
-                respuesta = "Parece que estás viviendo un momento de tensión. 🌿 Quizás una pequeña pausa y respirar tranquilamente pueda ayudarte.";
+    campo.value = "";
 
-            } else if (mensaje.includes("feliz") ||
-                       mensaje.includes("bien") ||
-                       mensaje.includes("contento")) {
-                       reaccion = "bimo-feliz";
+    // Normalizar texto para reconocer tildes y mayúsculas.
+    const mensaje = texto.toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[¿?¡!,.;:]/g, " ")
+        .replace(/\\s+/g, " ")
+        .trim();
 
-                respuesta = "¡Me alegra mucho saberlo! 😊 ¿Qué crees que ha contribuido a que te sientas así?";
-} else if (mensaje.includes("miedo") || mensaje.includes("asustado") || mensaje.includes("temor") || mensaje.includes("inseguro")) {
-    reaccion = "bimo-miedo";
-    respuesta = "Entiendo que puedas sentir miedo. 💙 Estoy aquí para escucharte. ¿Quieres contarme qué te está preocupando?";
-                
-} else if (mensaje.includes("enojo") ||
-           mensaje.includes("rabia") ||
-           mensaje.includes("molesto")) {
+    // Reconocer frases completas o palabras.
+// Reconocer frases completas o palabras.
+function contiene(expresiones) {
 
-    reaccion = "bimo-enojo";
-    respuesta = "Es válido sentir enojo. 💙 Puedes tomarte un momento para identificar qué lo provocó antes de actuar.";
+    const texto = " " + mensaje + " ";
 
-} else if (mensaje.includes("no sé") ||
-           mensaje.includes("no se") ||
-           mensaje.includes("nose") ||
-           mensaje.includes("confundido") ||
-           mensaje.includes("confusión") ||
-           mensaje.includes("confusion") ||
-           mensaje.includes("duda") ||
-           mensaje.includes("no entiendo")) {
+    return expresiones.some(function(expresion) {
 
-    reaccion = "bimo-confusion";
-    respuesta = "No pasa nada si todavía no tienes claridad sobre lo que sientes. 💙 Podemos ir descubriéndolo poco a poco. ¿Quieres que lo conversemos?";
+        const frase = expresion.toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
 
-} else {
-
-    reaccion = "bimo-calma";
-    respuesta = "Gracias por compartirlo conmigo. 💙 Me gustaría escucharte un poco más. ¿Puedes contarme cómo te has sentido con esa situación?";
-
+        return texto.includes(" " + frase + " ");
+    });
 }
-            reaccionBimo(reaccion);
-            setTimeout(function() {
-                agregarMensajeBimo(respuesta, "bimo");
-            }, 500);
+
+    function esAfirmacion() {
+        return /^(si|claro|por supuesto|dale|ya|bueno|ok|okay|me parece|de acuerdo|esta bien|quiero|me gustaria|por favor)$/.test(mensaje);
+    }
+
+    function esNegacion() {
+        return /^(no|no gracias|ahora no|prefiero que no|no quiero|mejor despues)$/.test(mensaje);
+    }
+
+    let reaccion = "bimo-calma";
+    let respuesta = "";
+
+    // ========================================
+    // 1. PROTECCIÓN ANTE MENSAJES DE RIESGO
+    // ========================================
+
+    if (contiene([
+        "quiero hacerme dano",
+        "hacerme dano",
+        "quiero quitarme la vida",
+        "no quiero vivir",
+        "quiero morir",
+        "quiero suicidarme",
+        "me quiero suicidar",
+        "seria mejor estar muerto",
+        "seria mejor estar muerta"
+    ])) {
+
+        reaccion = "bimo-triste";
+        temaPendienteBimo = null;
+
+        respuesta = "Gracias por confiarme algo tan importante. 💙 No tienes que enfrentar esto a solas. Me importa que puedas recibir apoyo de una persona de confianza ahora mismo y que le cuentes cómo te estás sintiendo. Si sientes que podrías hacerte daño o estás en peligro inmediato, busca atención de urgencia y procura permanecer acompañado. Soy un compañero virtual y no sustituyo la ayuda de un profesional.";
+
+    }
+
+    // ========================================
+    // 2. CAMBIAR DE TEMA
+    // ========================================
+
+    else if (contiene([
+        "hablemos de otra cosa",
+        "cambiemos de tema",
+        "quiero hablar de otra cosa",
+        "dejemos ese tema",
+        "mejor otra cosa",
+        "cambiemos el tema"
+    ])) {
+
+        temaPendienteBimo = null;
+
+        respuesta = "¡Por supuesto! 💙 Podemos conversar sobre lo que tú quieras. ¿Qué tienes en mente?";
+
+    }
+
+    // ========================================
+    // 3. SOLICITUD DE RELAJACIÓN
+    // ========================================
+
+    else if (contiene([
+        "necesito relajarme",
+        "quiero relajarme",
+        "ayudame a relajarme",
+        "quiero tranquilizarme",
+        "necesito tranquilidad",
+        "quiero calmarme",
+        "despejar la mente",
+        "manejar la ansiedad",
+        "necesito una pausa"
+    ])) {
+
+        reaccion = "bimo-calma";
+        temaPendienteBimo = "relajacion";
+
+        respuesta = "Vamos paso a paso. 🌿 Puedes probar una respiración tranquila: toma aire suavemente, suéltalo despacio y repite a tu propio ritmo. También podemos buscar otra alternativa, como caminar, escuchar música o descansar. ¿Cuál te gustaría probar?";
+
+    }
+
+    // ========================================
+    // 4. SOLICITUD DE CONSEJO
+    // ========================================
+
+    else if (contiene([
+        "quiero un consejo",
+        "necesito un consejo",
+        "dame un consejo",
+        "que me aconsejas",
+        "necesito orientacion",
+        "que puedo hacer",
+        "no se que hacer"
+    ]) && temaPendienteBimo !== "estres-continuacion") {
+
+        temaPendienteBimo = "consejo";
+
+        respuesta = "Claro que sí. 💙 No siempre tenemos que encontrar todas las respuestas de inmediato. Cuéntame un poco más: ¿tu situación tiene que ver con el trabajo, una decisión personal, tus relaciones o cómo te has estado sintiendo?";
+
+    }
+
+    // ========================================
+    // 5. CONTINUACIÓN DE RELAJACIÓN
+    // ========================================
+
+    else if (temaPendienteBimo === "relajacion") {
+
+        reaccion = "bimo-calma";
+
+        if (contiene([
+            "respirar",
+            "respiracion",
+            "hacer respiraciones"
+        ])) {
+
+            respuesta = "Muy bien. 🌿 Busca una posición cómoda. Inhala suavemente y luego exhala de manera lenta, sin forzar la respiración. Repite durante un par de minutos si te resulta agradable. ¿Cómo te sientes ahora?";
+
         }
+
+        else if (contiene([
+            "caminar",
+            "pasear",
+            "salir a caminar",
+            "tomar aire",
+            "salir un rato"
+        ])) {
+
+            respuesta = "¡Buena idea! 💙 Si tienes la posibilidad, regálate unos minutos para caminar y cambiar de ambiente. No necesitas hacer una gran actividad; basta con darte ese espacio. ¿Crees que puedes hacerlo hoy?";
+
+        }
+
+        else if (contiene([
+            "musica",
+            "escuchar musica",
+            "canciones"
+        ])) {
+
+            respuesta = "La música puede ser una buena compañía. 🎵 Puedes elegir algo que te transmita tranquilidad o que simplemente disfrutes. Date unos minutos sin exigencias. ¿Hay alguna canción que te ayude a sentirte mejor?";
+
+        }
+
+        else if (contiene([
+            "descansar",
+            "descanso",
+            "dormir",
+            "pausa",
+            "desconectarme"
+        ])) {
+
+            respuesta = "Descansar también es una forma de cuidarte. 💙 Si puedes, deja por unos minutos las tareas pendientes, aléjate de las pantallas y date un espacio para recuperar energía. ¿En qué momento podrías hacerlo?";
+
+            temaPendienteBimo = "relajacion-descanso";
+
+        }
+
+        else if (temaPendienteBimo === "relajacion-descanso" &&
+            contiene([
+                "ahora",
+                "ahora podria",
+                "mas tarde",
+                "despues",
+                "en la tarde",
+                "en la noche",
+                "cuando termine"
+            ])) {
+
+            respuesta = "¡Me parece muy bien! 💙 Intenta respetar ese pequeño espacio cuando llegue el momento. No tienes que resolverlo todo hoy.";
+
+            temaPendienteBimo = null;
+
+        }
+
+        else if (esAfirmacion()) {
+
+            respuesta = "¡Perfecto! 🌿 Elige una alternativa sencilla y hazla a tu ritmo. No necesitas sentirte completamente tranquilo de inmediato. ¿Qué opción prefieres: respirar, caminar, escuchar música o descansar?";
+
+        }
+
+        else if (esNegacion()) {
+
+            respuesta = "Está bien. 💙 No tienes que hacer nada que no quieras. Podemos conversar un momento o simplemente pensar en qué necesitas ahora.";
+
+            temaPendienteBimo = null;
+
+        }
+
+        else {
+
+            respuesta = "Te escucho. 💙 ¿Qué es lo que más necesitas en este momento: tranquilidad, descansar, despejarte o conversar sobre lo que te preocupa?";
+
+        }
+
+    }
+
+    // ========================================
+    // 6. CONTINUACIÓN DE CONSEJOS
+    // ========================================
+
+    else if (temaPendienteBimo === "consejo") {
+
+        reaccion = "bimo-calma";
+
+        if (contiene([
+            "trabajo",
+            "laboral",
+            "oficina",
+            "colegas",
+            "companeros",
+            "jefe",
+            "companerismo"
+        ])) {
+
+            respuesta = "En el trabajo puede ser útil separar lo que depende de ti de aquello que no puedes controlar. 💙 Intenta identificar una acción concreta que puedas realizar y, si necesitas apoyo, considera conversar con alguien de confianza. ¿Qué situación laboral te está preocupando?";
+
+        }
+
+        else if (contiene([
+            "tareas",
+            "pendientes",
+            "administrativas",
+            "administrativa",
+            "organizarme",
+            "organizar",
+            "priorizar",
+            "mucho trabajo",
+            "muchas cosas"
+        ])) {
+
+            respuesta = "Cuando hay muchas tareas, intenta no resolverlas todas al mismo tiempo. 😊 Anota tus pendientes, identifica cuáles tienen una fecha límite y comienza por una tarea pequeña o urgente. ¿Qué pendientes tienes actualmente?";
+
+            temaPendienteBimo = "estres-continuacion";
+
+        }
+
+        else if (contiene([
+            "familia",
+            "pareja",
+            "amigo",
+            "amiga",
+            "relacion",
+            "discusion",
+            "pelea",
+            "conflicto"
+        ])) {
+
+            respuesta = "Las relaciones pueden ser complejas y es importante darte tiempo para comprender lo que sientes. 💙 Si es posible, conversa desde la calma, expresa cómo te afectó la situación y escucha también a la otra persona. ¿Qué ocurrió?";
+
+        }
+
+        else if (contiene([
+            "decision",
+            "decidir",
+            "elegir",
+            "no se que elegir",
+            "no se que decidir"
+        ])) {
+
+            respuesta = "Cuando tienes que tomar una decisión, puede ayudar escribir las alternativas, pensar en sus consecuencias y reconocer qué es lo más importante para ti. 🌿 ¿Qué opciones estás considerando?";
+
+        }
+
+        else if (contiene([
+            "cansado",
+            "cansada",
+            "agotado",
+            "agotada",
+            "descansar",
+            "autocuidado",
+            "no tengo tiempo para mi",
+            "necesito tiempo para mi"
+        ])) {
+
+            respuesta = "Recuerda que cuidar de ti también es importante. 💙 No necesitas esperar a estar completamente agotado para descansar. Intenta reservar un pequeño espacio para alguna actividad que disfrutes. ¿Qué te gustaría hacer por ti?";
+
+        }
+
+        else if (esAfirmacion()) {
+
+            respuesta = "¡Te escucho! 😊 Cuéntame qué situación estás viviendo y podemos pensar juntos en algún paso que te ayude.";
+
+        }
+
+        else if (esNegacion()) {
+
+            respuesta = "Está bien. 💙 No tienes que compartir nada que no quieras. Cuando necesites conversar, aquí estaré.";
+
+            temaPendienteBimo = null;
+
+        }
+
+        else {
+
+            respuesta = "Gracias por contarme. 💙 ¿Qué es lo que más te preocupa de esa situación? Podemos analizarlo paso a paso.";
+
+        }
+
+    }
+
+    // ========================================
+    // 7. CONTINUACIÓN DE ESTRÉS Y TRABAJO
+    // ========================================
+
+    else if (temaPendienteBimo === "estres-continuacion") {
+
+        reaccion = "bimo-estres";
+
+        if (contiene([
+            "la mas facil",
+            "mas facil",
+            "la mas sencilla",
+            "mas sencilla",
+            "la mas simple",
+            "mas simple"
+        ])) {
+
+            respuesta = "¡Excelente elección! 💙 Comenzar por la tarea más sencilla puede ayudarte a tomar impulso. Concéntrate en terminar esa primera actividad y después evalúa cómo continuar. ¡Un paso a la vez!";
+
+            temaPendienteBimo = null;
+
+        }
+
+        else if (contiene([
+            "la mas urgente",
+            "mas urgente",
+            "la urgente",
+            "la que vence primero",
+            "la que tiene plazo",
+            "la que tiene fecha"
+        ])) {
+
+            respuesta = "¡Buena decisión! 💙 Resolver primero lo que tiene un plazo más cercano puede ayudarte a evitar preocupaciones posteriores. Concéntrate en esa tarea y luego revisa los demás pendientes.";
+
+            temaPendienteBimo = null;
+
+        }
+
+        else if (contiene([
+            "no se cual empezar",
+            "no se por donde empezar",
+            "no se por donde comenzar",
+            "cual puedo empezar",
+            "por cual empiezo",
+            "muchas pero por cual empiezo",
+            "no se que tarea empezar",
+            "no se que hacer primero",
+            "no se como organizarme",
+            "no se como ordenar",
+            "no se cual priorizar",
+            "no se que priorizar"
+        ])) {
+
+            respuesta = "No te preocupes. 💙 Hagámoslo sencillo: primero identifica si alguna tarea tiene una fecha límite cercana. Si ninguna es urgente, puedes comenzar por la más fácil o la que te tome menos tiempo. ¿Tienes alguna tarea que debas entregar pronto?";
+
+        }
+
+        else if (contiene([
+            "tengo mucho trabajo",
+            "demasiado trabajo",
+            "muchas tareas",
+            "demasiadas tareas",
+            "muchos pendientes",
+            "tengo hartas cosas",
+            "tengo hartas tareas",
+            "tengo muchas cosas",
+            "son muchas cosas",
+            "son tareas administrativas",
+            "tareas administrativas",
+            "estoy colapsado",
+            "estoy colapsada",
+            "estoy bloqueado",
+            "estoy bloqueada",
+            "me siento sobrepasado",
+            "me siento sobrepasada",
+            "no me alcanza el tiempo",
+            "no puedo con todo",
+            "tengo una carga grande",
+            "tengo demasiadas responsabilidades",
+            "tengo varias cosas pendientes"
+        ])) {
+
+            respuesta = "Entiendo. 💙 Cuando se acumulan muchas responsabilidades, es normal que cueste saber por dónde comenzar. No tienes que resolverlo todo de una vez. Podemos ordenar los pendientes según su urgencia y el tiempo que requieren. ¿Qué tareas tienes que realizar?";
+
+        }
+
+        else if (contiene([
+            "comenzare con esa",
+            "empezare con esa",
+            "empezare por esa",
+            "voy a comenzar",
+            "voy a empezar",
+            "lo hare ahora",
+            "la hare ahora",
+            "comenzare ahora",
+            "ya empece",
+            "ya comence"
+        ])) {
+
+            respuesta = "¡Muy bien! 💙 Dar ese primer paso ya es un avance. Concéntrate en esa tarea sin preocuparte todavía por todas las demás. Cuando termines, puedes evaluar cómo continuar. ¡Confío en que puedes hacerlo!";
+
+            temaPendienteBimo = null;
+
+        }
+
+        else if (contiene([
+            "son administrativas",
+            "administrativas",
+            "administrativa",
+            "informes",
+            "documentos",
+            "registros",
+            "correos",
+            "oficios",
+            "redactar",
+            "redaccion"
+        ])) {
+
+            respuesta = "Entiendo. 😊 Las tareas administrativas pueden acumularse fácilmente. Te propongo agrupar las que sean similares y comenzar por aquellas que tengan un plazo más cercano. ¿Hay algún informe, documento o trámite que debas terminar primero?";
+
+        }
+
+        else if (contiene([
+            "descansar",
+            "necesito descansar",
+            "tomar una pausa",
+            "estoy cansado",
+            "estoy cansada",
+            "no doy mas"
+        ])) {
+
+            respuesta = "También es importante reconocer cuándo necesitas descansar. 💙 Una pausa breve puede ayudarte a recuperar energía y retomar las actividades con más claridad. ¿Podrías regalarte unos minutos?";
+
+            temaPendienteBimo = "relajacion-descanso";
+
+        }
+
+        else if (esAfirmacion()) {
+
+            respuesta = "¡Perfecto! 💙 Entonces vamos paso a paso. Cuéntame cuáles son tus pendientes y podemos identificar juntos cuál conviene abordar primero.";
+
+        }
+
+        else if (esNegacion()) {
+
+            respuesta = "Está bien. 💙 No tienes que resolverlo todo ahora. Podemos pensar en otra alternativa o simplemente conversar un momento.";
+
+            temaPendienteBimo = null;
+
+        }
+
+        else {
+
+            respuesta = "Te escucho. 💙 Para ayudarte a ordenar la situación, cuéntame qué tareas tienes pendientes o qué es lo que más te está complicando.";
+
+        }
+
+    }
+
+    // ========================================
+    // 8. SEGUIMIENTO DE EMOCIONES
+    // ========================================
+
+    else if (temaPendienteBimo === "sentimientos" ||
+             (temaPendienteBimo && temaPendienteBimo.endsWith("-detalle"))) {
+
+        if (contiene([
+            "triste",
+            "pena",
+            "desanimado",
+            "desanimada",
+            "decepcionado",
+            "decepcionada",
+            "solo",
+            "sola",
+            "me siento mal"
+        ])) {
+
+            reaccion = "bimo-triste";
+            temaPendienteBimo = "bimo-triste-detalle";
+
+            respuesta = "Lamento que estés pasando por un momento así. 💙 A veces ayuda mucho poder expresar lo que llevamos dentro. ¿Ha ocurrido algo que te haya hecho sentir de esta manera?";
+
+        }
+
+        else if (contiene([
+            "estres",
+            "estresado",
+            "estresada",
+            "ansiedad",
+            "ansioso",
+            "ansiosa",
+            "nervioso",
+            "nerviosa",
+            "agobiado",
+            "agobiada",
+            "colapsado",
+            "colapsada",
+            "sobrepasado",
+            "sobrepasada"
+        ])) {
+
+            reaccion = "bimo-estres";
+            temaPendienteBimo = "estres-continuacion";
+
+            respuesta = "Parece que estás viviendo un momento de mucha tensión. 🌿 ¿Qué está generando principalmente ese estrés: el trabajo, las responsabilidades personales, el descanso o alguna otra situación?";
+
+        }
+
+        else if (contiene([
+            "feliz",
+            "contento",
+            "contenta",
+            "alegre",
+            "alegria",
+            "motivado",
+            "motivada",
+            "bien",
+            "emocionado",
+            "emocionada"
+        ])) {
+
+            reaccion = "bimo-feliz";
+            temaPendienteBimo = "bimo-feliz-detalle";
+
+            respuesta = "¡Qué bueno saberlo! 😊 Me alegra que estés teniendo un momento positivo. ¿Ha ocurrido algo especial o simplemente has tenido un buen día?";
+
+        }
+
+        else if (contiene([
+            "miedo",
+            "asustado",
+            "asustada",
+            "temor",
+            "preocupado",
+            "preocupada",
+            "inseguro",
+            "insegura"
+        ])) {
+
+            reaccion = "bimo-miedo";
+            temaPendienteBimo = "bimo-miedo-detalle";
+
+            respuesta = "Entiendo que sentir miedo o preocupación puede ser difícil. 💙 ¿Hay alguna situación específica que te esté generando esa sensación?";
+
+        }
+
+        else if (contiene([
+            "enojo",
+            "enojado",
+            "enojada",
+            "rabia",
+            "molesto",
+            "molesta",
+            "furioso",
+            "furiosa",
+            "irritado",
+            "irritada"
+        ])) {
+
+            reaccion = "bimo-enojo";
+            temaPendienteBimo = "bimo-enojo-detalle";
+
+            respuesta = "Es válido sentir enojo cuando algo nos afecta. 💙 ¿Quieres contarme qué ocurrió y qué fue lo que más te molestó?";
+
+        }
+
+        else if (contiene([
+            "confundido",
+            "confundida",
+            "confusion",
+            "no entiendo",
+            "no se que hacer",
+            "tengo dudas",
+            "indeciso",
+            "indecisa"
+        ])) {
+
+            reaccion = "bimo-confusion";
+            temaPendienteBimo = "bimo-confusion-detalle";
+
+            respuesta = "No tienes que tener todas las respuestas de inmediato. 💙 Podemos ordenar tus ideas poco a poco. ¿Qué situación te gustaría aclarar primero?";
+
+        }
+
+        else if (contiene([
+            "tranquilo",
+            "tranquila",
+            "calmado",
+            "calmada",
+            "en calma",
+            "relajado",
+            "relajada",
+            "en paz"
+        ])) {
+
+            reaccion = "bimo-calma";
+            temaPendienteBimo = "bimo-calma-detalle";
+
+            respuesta = "Me alegra saber que te sientes así. 🌿 ¿Hay algo que te haya ayudado a encontrar esa tranquilidad?";
+
+        }
+
+        else if (contiene([
+            "cansado",
+            "cansada",
+            "agotado",
+            "agotada",
+            "sin energia",
+            "sin fuerzas",
+            "fatigado",
+            "fatigada"
+        ])) {
+
+            reaccion = "bimo-calma";
+            temaPendienteBimo = "bimo-cansancio-detalle";
+
+            respuesta = "Parece que necesitas recuperar un poco de energía. 💙 ¿Has podido descansar lo suficiente o sientes que las responsabilidades te han agotado?";
+
+        }
+
+        else if (esAfirmacion()) {
+
+            respuesta = "Te escucho. 💙 Puedes contarme con tranquilidad qué estás viviendo. No necesitas encontrar las palabras perfectas.";
+
+        }
+
+        else if (esNegacion()) {
+
+            respuesta = "Está bien. 💙 No tienes que hablar si no lo deseas. Podemos conversar de otra cosa o buscar algo que te ayude a sentirte mejor.";
+
+            temaPendienteBimo = null;
+
+        }
+
+        else {
+
+            respuesta = "Gracias por compartirlo conmigo. 💙 Quiero comprender mejor cómo te sientes. ¿Podrías contarme un poquito más?";
+
+        }
+
+    }
+
+    // ========================================
+    // 9. RECONOCIMIENTO DE NUEVAS EMOCIONES
+    // ========================================
+
+    else if (contiene([
+        "triste",
+        "tristeza",
+        "pena",
+        "desanimado",
+        "desanimada",
+        "deprimido",
+        "deprimida",
+        "solo",
+        "sola"
+    ])) {
+
+        reaccion = "bimo-triste";
+        temaPendienteBimo = "sentimientos";
+
+        respuesta = "Lamento que estés pasando por un momento difícil. 💙 ¿Quieres contarme qué ha ocurrido o qué te tiene así?";
+
+    }
+
+    else if (contiene([
+        "estres",
+        "estresado",
+        "estresada",
+        "estresante",
+        "ansiedad",
+        "ansioso",
+        "ansiosa",
+        "nervioso",
+        "nerviosa",
+        "agobiado",
+        "agobiada",
+        "colapsado",
+        "colapsada",
+        "sobrepasado",
+        "sobrepasada"
+    ])) {
+
+        reaccion = "bimo-estres";
+        temaPendienteBimo = "estres-continuacion";
+
+        respuesta = "Parece que estás viviendo un momento de tensión. 🌿 ¿Quieres contarme qué está generando ese estrés? Puede ser algo del trabajo, de tu vida personal o varias cosas a la vez.";
+
+    }
+
+    else if (contiene([
+        "feliz",
+        "contento",
+        "contenta",
+        "alegre",
+        "alegria",
+        "motivado",
+        "motivada"
+    ])) {
+
+        reaccion = "bimo-feliz";
+        temaPendienteBimo = "sentimientos";
+
+        respuesta = "¡Me alegra mucho saberlo! 😊 ¿Qué ha contribuido a que te sientas así?";
+
+    }
+
+    else if (contiene([
+        "miedo",
+        "asustado",
+        "asustada",
+        "temor",
+        "preocupado",
+        "preocupada",
+        "inseguro",
+        "insegura"
+    ])) {
+
+        reaccion = "bimo-miedo";
+        temaPendienteBimo = "sentimientos";
+
+        respuesta = "Entiendo que puedas sentir preocupación o miedo. 💙 ¿Quieres contarme qué está ocurriendo?";
+
+    }
+
+    else if (contiene([
+        "enojo",
+        "enojado",
+        "enojada",
+        "rabia",
+        "molesto",
+        "molesta",
+        "furioso",
+        "furiosa",
+        "irritado",
+        "irritada"
+    ])) {
+
+        reaccion = "bimo-enojo";
+        temaPendienteBimo = "sentimientos";
+
+        respuesta = "Es válido sentir enojo. 💙 ¿Quieres contarme qué ocurrió y qué te hizo sentir así?";
+
+    }
+
+    else if (contiene([
+        "confundido",
+        "confundida",
+        "confusion",
+        "tengo dudas",
+        "indeciso",
+        "indecisa"
+    ])) {
+
+        reaccion = "bimo-confusion";
+        temaPendienteBimo = "sentimientos";
+
+        respuesta = "No pasa nada si todavía no tienes claridad sobre lo que sientes. 💙 Podemos conversar poco a poco. ¿Qué te está generando dudas?";
+
+    }
+
+    else if (contiene([
+        "tranquilo",
+        "tranquila",
+        "calmado",
+        "calmada",
+        "relajado",
+        "relajada",
+        "en calma"
+    ])) {
+
+        reaccion = "bimo-calma";
+        temaPendienteBimo = "sentimientos";
+
+        respuesta = "Me alegra saber que te sientes tranquilo. 🌿 ¿Qué te ha ayudado a encontrar esa calma?";
+
+    }
+
+    // ========================================
+    // 10. RESPUESTA GENERAL
+    // ========================================
+
+    else {
+
+        reaccion = "bimo-calma";
+
+        respuesta = "Gracias por compartirlo conmigo. 💙 Quiero entender mejor lo que estás viviendo. ¿Podrías contarme un poco más? También puedes decirme si necesitas conversar, relajarte o recibir un consejo.";
+
+    }
+
+    // Mostrar expresión emocional.
+    reaccionBimo(reaccion);
+
+    // Mostrar respuesta de Bimo.
+    setTimeout(function() {
+        agregarMensajeBimo(respuesta, "bimo");
+    }, 500);
+}
+
 document.addEventListener("DOMContentLoaded", function() {
     const ultimaEmocion = "{{ ultima_emocion }}";
 
@@ -2725,7 +3537,9 @@ def panel_organizacional():
     ).all()
 
     promedio_bienestar = None
+    total_registros = len(registros)
     distribucion = {}
+    mostrar_distribucion = False
     tendencia_semanal = []
     tendencia_mensual = []
 
@@ -2734,10 +3548,13 @@ def panel_organizacional():
             sum(r.puntuacion for r in registros) / len(registros), 2
         )
 
+        # Distribución general de puntuaciones
         for puntuacion in range(1, 6):
             distribucion[puntuacion] = sum(
                 1 for r in registros if r.puntuacion == puntuacion
             )
+
+        mostrar_distribucion = True
 
         acumulado_semanal = {}
         acumulado_mensual = {}
@@ -3068,39 +3885,11 @@ a:hover {
 
         <div class="tarjeta-indicador">
             <div class="icono">📋</div>
-            <span class="valor">{{ distribucion.values()|sum }}</span>
+            <span class="valor">{{ total_registros }}</span>
             <span class="descripcion">Registros analizados</span>
         </div>
 
     </div>
-
-    <div class="grafico-puntuaciones">
-
-        <h3>📈 Distribución de puntuaciones</h3>
-        <p>Frecuencia de los niveles de bienestar registrados.</p>
-
-        {% for puntuacion, cantidad in distribucion.items() %}
-
-            <div class="fila-barra">
-
-                <strong>Nivel {{ puntuacion }}</strong>
-
-                <div class="fondo-barra">
-                    <div class="relleno-barra"
-                         style="width: {{ ((cantidad / (distribucion.values()|sum)) * 100)|round(0) }}%;">
-                    </div>
-                </div>
-
-                <strong>{{ cantidad }}</strong>
-
-            </div>
-
-        {% endfor %}
-
-        <p style="font-size: 12px; color: #71809a;">
-            Los datos se presentan de forma agregada y no permiten
-            identificar registros individuales.
-        </p>
 
 <div class="pestanas-organizacionales">
 
@@ -3128,58 +3917,66 @@ a:hover {
             Distribución de las valoraciones de bienestar registradas.
         </p>
 
-        {% set total_puntuaciones = distribucion.values()|sum %}
+{% if mostrar_distribucion %}
 
-        {% set interpretaciones = {
-            1: ('😞', 'Muy mal'),
-            2: ('🙁', 'Mal'),
-            3: ('😐', 'Regular'),
-            4: ('🙂', 'Bien'),
-            5: ('😄', 'Muy bien')
-        } %}
+    {% set total_puntuaciones = distribucion.values()|sum %}
 
-        <div class="lista-puntuaciones">
+    {% set interpretaciones = {
+        1: ('😞', 'Muy mal'),
+        2: ('🙁', 'Mal'),
+        3: ('😐', 'Regular'),
+        4: ('🙂', 'Bien'),
+        5: ('😄', 'Muy bien')
+    } %}
 
-            {% for puntuacion, cantidad in distribucion.items() %}
+    <div class="lista-puntuaciones">
 
-                {% set porcentaje = (cantidad / total_puntuaciones * 100) if total_puntuaciones > 0 else 0 %}
+        {% for puntuacion, cantidad in distribucion.items() %}
 
-                <div class="puntuacion-item">
+            {% set porcentaje = (cantidad / total_puntuaciones * 100) if total_puntuaciones > 0 else 0 %}
 
-                    <div class="puntuacion-cabecera">
+            <div class="puntuacion-item">
 
-                        <span class="puntuacion-carita">
-                            {{ interpretaciones[puntuacion][0] }}
-                        </span>
+                <div class="puntuacion-cabecera">
 
-                        <span class="puntuacion-nombre">
-                            {{ puntuacion }}/5 · {{ interpretaciones[puntuacion][1] }}
-                        </span>
+                    <span class="puntuacion-carita">
+                        {{ interpretaciones[puntuacion][0] }}
+                    </span>
 
-                        <span class="puntuacion-datos">
-                            {{ porcentaje|round(1) }}% · {{ cantidad }} registros
-                        </span>
+                    <span class="puntuacion-nombre">
+                        {{ puntuacion }}/5 · {{ interpretaciones[puntuacion][1] }}
+                    </span>
 
-                    </div>
-
-                    <div class="puntuacion-fondo">
-
-                        <div class="puntuacion-relleno"
-                             style="width: {{ porcentaje }}%;">
-                        </div>
-
-                    </div>
+                    <span class="puntuacion-datos">
+                        {{ porcentaje|round(1) }}%
+                    </span>
 
                 </div>
 
-            {% endfor %}
+                <div class="puntuacion-fondo">
+                    <div class="puntuacion-relleno"
+                         style="width: {{ porcentaje }}%;">
+                    </div>
+                </div>
 
-        </div>
+            </div>
 
-        <div class="nota-privacidad">
-            🔒 Los datos se presentan de forma agregada y protegida,
-            sin permitir identificar registros individuales.
-        </div>
+        {% endfor %}
+
+    </div>
+
+    <div class="nota-privacidad">
+        🔒 Resultados presentados mediante porcentajes agregados.
+        No se muestran cantidades individuales por puntuación.
+    </div>
+
+{% else %}
+
+    <div class="nota-privacidad">
+        No hay suficientes participantes para mostrar los indicadores.
+    </div>
+
+{% endif %}
 
     </div>
 
@@ -3522,7 +4319,9 @@ window.addEventListener("resize", () => {
         participantes=participantes,
         mostrar_indicadores=mostrar_indicadores,
         promedio_bienestar=promedio_bienestar,
+        total_registros=total_registros,
         distribucion=distribucion,
+        mostrar_distribucion=mostrar_distribucion,
         tendencia_semanal=tendencia_semanal,
         tendencia_mensual=tendencia_mensual
     )
