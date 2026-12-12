@@ -5,6 +5,7 @@ from datetime import date
 os.environ["BIMO_TESTING"] = "1"
 
 import pytest
+from flask import g
 
 from app import app, db, Usuario, Organizacion, RegistroBienestar, RegistroFactor, Factor, obtener_consejo, detectar_patron_bienestar
 from werkzeug.security import generate_password_hash
@@ -1016,3 +1017,157 @@ def test_trabajador_solo_recibe_sus_propios_factores(cliente):
     assert "registrosFactoresGrafico" in contenido
     assert "puntuacion: 5" in contenido
     assert "puntuacion: 1" not in contenido
+
+
+def test_f6_no_incluye_datos_de_otra_organizacion(cliente):
+    organizacion_principal = Organizacion.query.first()
+
+    # Crear tres trabajadores adicionales en la organización principal.
+    trabajadores_principales = [
+        Usuario.query.filter_by(correo="trabajador@test.cl").first(),
+        Usuario.query.filter_by(correo="trabajador2@test.cl").first()
+    ]
+
+    for i in range(3, 6):
+        trabajador = Usuario(
+            nombre=f"Trabajador Principal {i}",
+            correo=f"principal{i}@test.cl",
+            contrasena_hash=generate_password_hash("Prueba12345"),
+            rol="trabajador",
+            organizacion_id=organizacion_principal.id,
+            activo=True
+        )
+        db.session.add(trabajador)
+        trabajadores_principales.append(trabajador)
+
+    # Crear una segunda organización.
+    otra_organizacion = Organizacion(
+        nombre="Otra Organización",
+        activa=True
+    )
+    db.session.add(otra_organizacion)
+    db.session.flush()
+
+    trabajadores_externos = []
+
+    for i in range(1, 6):
+        trabajador = Usuario(
+            nombre=f"Trabajador Externo {i}",
+            correo=f"externo{i}@test.cl",
+            contrasena_hash=generate_password_hash("Prueba12345"),
+            rol="trabajador",
+            organizacion_id=otra_organizacion.id,
+            activo=True
+        )
+        db.session.add(trabajador)
+        trabajadores_externos.append(trabajador)
+
+    db.session.flush()
+
+    # La organización principal tiene cinco registros con puntuación 2.
+    for trabajador in trabajadores_principales:
+        db.session.add(RegistroBienestar(
+            fecha=date.today(),
+            puntuacion=2,
+            emocion="estres",
+            usuario_id=trabajador.id
+        ))
+
+    # La otra organización tiene cinco registros con puntuación 5.
+    for trabajador in trabajadores_externos:
+        db.session.add(RegistroBienestar(
+            fecha=date.today(),
+            puntuacion=5,
+            emocion="alegria",
+            usuario_id=trabajador.id
+        ))
+
+    db.session.commit()
+
+    cliente.post("/login", data={
+        "correo": "organizacion@test.cl",
+        "contrasena": "OrgPrueba123"
+    })
+
+    respuesta = cliente.get("/organizacional")
+    contenido = respuesta.get_data(as_text=True)
+
+    assert respuesta.status_code == 200
+    assert "Indicadores generales de bienestar" in contenido
+    assert "2.0 / 5" in contenido
+    assert "Otra Organización" not in contenido
+
+
+def test_f6_no_muestra_indicadores_generales_con_cuatro_participantes(cliente):
+    organizacion = Organizacion.query.first()
+
+    trabajadores = [
+        Usuario.query.filter_by(correo="trabajador@test.cl").first(),
+        Usuario.query.filter_by(correo="trabajador2@test.cl").first()
+    ]
+
+    # Crear dos trabajadores adicionales.
+    for i in range(3, 5):
+        trabajador = Usuario(
+            nombre=f"Trabajador {i}",
+            correo=f"trabajador{i}@test.cl",
+            contrasena_hash=generate_password_hash("Prueba12345"),
+            rol="trabajador",
+            organizacion_id=organizacion.id,
+            activo=True
+        )
+        db.session.add(trabajador)
+        trabajadores.append(trabajador)
+
+    db.session.flush()
+
+    # Registrar bienestar para los cuatro trabajadores.
+    for trabajador in trabajadores:
+        db.session.add(RegistroBienestar(
+            fecha=date.today(),
+            puntuacion=4,
+            emocion="calma",
+            usuario_id=trabajador.id
+        ))
+
+    db.session.commit()
+
+    cliente.post("/login", data={
+        "correo": "organizacion@test.cl",
+        "contrasena": "OrgPrueba123"
+    })
+
+    respuesta = cliente.get("/organizacional")
+    contenido = respuesta.get_data(as_text=True)
+
+    assert respuesta.status_code == 200
+    assert "Participantes actuales: 4" in contenido
+    assert "Protección de privacidad" in contenido
+    assert "Indicadores generales de bienestar" not in contenido
+
+def test_usuario_desactivado_pierde_sesion_activa(cliente):
+    # Iniciar sesión como trabajador.
+    cliente.post(
+        "/login",
+        data={
+            "correo": "trabajador@test.cl",
+            "contrasena": "Prueba12345"
+        }
+    )
+
+    # Desactivar la cuenta en el contexto de prueba actual.
+    usuario = Usuario.query.filter_by(
+        correo="trabajador@test.cl"
+    ).first()
+
+    usuario.activo = False
+    db.session.commit()
+
+    # Limpiar el usuario almacenado en el contexto actual.
+    g.pop("_login_user", None)
+
+    # Intentar acceder nuevamente a la página protegida.
+    respuesta = cliente.get("/")
+
+    assert respuesta.status_code == 302
+    assert "/login" in respuesta.headers["Location"]

@@ -2,6 +2,22 @@
 
 Este archivo registra las versiones y principales modificaciones del proyecto Bimo.
 
+## [0.5.0] - 2026-12-11
+
+### Mejoras de seguridad y control de acceso
+
+- Mejora del mecanismo de recuperación de usuarios autenticados mediante la validación del estado de actividad de la cuenta.
+- Restricción del acceso a usuarios cuyas cuentas se encuentren desactivadas.
+- Invalidación de sesiones activas cuando el usuario asociado ha sido desactivado.
+- Incorporación de una prueba automatizada para verificar la pérdida de acceso de usuarios desactivados.
+
+### Validación
+
+- 45 pruebas automatizadas aprobadas.
+- Verificación de privacidad entre organizaciones.
+- Verificación del umbral mínimo de cinco participantes para la visualización de indicadores organizacionales.
+- Verificación del control de acceso tras la desactivación de una cuenta.
+
 ## [0.4.0] - 2026-12-11
 
 ### Seguimiento comparativo de factores de bienestar

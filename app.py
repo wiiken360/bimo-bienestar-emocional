@@ -86,7 +86,12 @@ class Usuario(UserMixin, db.Model):
     # Recuperar usuario cuando existe una sesión activa
 @login_manager.user_loader
 def cargar_usuario(usuario_id):
-    return db.session.get(Usuario, int(usuario_id))
+    usuario = db.session.get(Usuario, int(usuario_id))
+
+    if usuario and usuario.activo:
+        return usuario
+
+    return None
 # Modelo inicial de los registros de bienestar
 class RegistroBienestar(db.Model):
     id = db.Column(db.Integer, primary_key=True)
