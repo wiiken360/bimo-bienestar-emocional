@@ -6,9 +6,9 @@ Bimo es una aplicación web de acompañamiento emocional orientada al bienestar 
 
 El proyecto busca facilitar el reconocimiento del estado emocional, favorecer la identificación de tendencias personales y promover el autocuidado, resguardando la privacidad de los registros individuales.
 
-## 2. Objetivo del MVP
+## 2. Objetivo del proyecto
 
-Desarrollar una aplicación web que permita registrar voluntariamente el bienestar emocional, consultar la evolución personal e interactuar con una mascota virtual mediante un flujo de conversación basado en reglas y respuestas predefinidas.
+Desarrollar una aplicación web que permita registrar voluntariamente el bienestar emocional, consultar la evolución personal e interactuar con una mascota virtual mediante respuestas basadas en reglas. Además, incorpora orientación preventiva e indicadores organizacionales agregados, considerando medidas de protección de la información personal.
 
 ## 3. Funcionalidades implementadas
 
@@ -20,23 +20,24 @@ Desarrollar una aplicación web que permita registrar voluntariamente el bienest
 - Control de acceso según el perfil.
 - Administración de organizaciones y creación de usuarios desde el panel administrador.
 - Asociación de usuarios a una organización.
-- Protección de las rutas según los permisos de cada perfil.
+- Protección de rutas según los permisos de cada perfil.
+- Validación de correo electrónico y contraseñas.
 
 ### F2. Registro de bienestar
 
 - Registro voluntario del bienestar por parte del trabajador.
-- Selección de una puntuación de bienestar de 1 a 5.
+- Selección obligatoria de una puntuación de bienestar de 1 a 5.
 - Selección de una emoción.
+- Posibilidad de asociar factores contextuales.
 - Validación de los datos ingresados.
 - Asociación de cada registro al trabajador autenticado.
 - Actualización del registro existente cuando se realiza un nuevo registro durante el mismo día.
-- Restricción del acceso al registro de bienestar exclusivamente al perfil trabajador.
+- Restricción del registro de bienestar al perfil trabajador.
 
 ### F3. Seguimiento personal
 
 - Visualización del historial de registros de bienestar.
-- Gráfico de evolución personal basado en los últimos siete registros.
-- Consulta interactiva de cada registro mediante la selección de puntos del gráfico, mostrando fecha, puntuación de bienestar y emoción registrada.
+- Gráfico de evolución personal.
 - Consulta exclusiva de los registros del trabajador autenticado.
 - Protección de la información personal.
 - Mensaje de privacidad que informa al trabajador que sus registros son personales.
@@ -46,36 +47,43 @@ Desarrollar una aplicación web que permita registrar voluntariamente el bienest
 - Acompañamiento durante el registro de bienestar.
 - Entrega de mensajes y sugerencias de autocuidado.
 - Respuestas predefinidas según la puntuación y emoción seleccionadas.
+- Diferentes respuestas para niveles de bienestar bajo, intermedio y alto.
 - Funcionamiento mediante reglas, sin realizar diagnósticos clínicos.
-- Diferentes respuestas para los niveles de bienestar bajo, intermedio y alto.
 
-### Panel organizacional
+### F5. Orientación preventiva
 
-- Acceso restringido al perfil organizacional.
-- Visualización de la organización asociada al usuario.
-- Estructura inicial del panel para futuras funcionalidades de indicadores agregados.
+- Identificación de patrones de bienestar desfavorables.
+- Detección de tres registros consecutivos con puntuaciones iguales o inferiores a 2.
+- Presentación de mensajes de orientación preventiva al trabajador.
+- Enfoque de autocuidado y prevención, sin realizar diagnósticos clínicos.
 
-## 4. Funcionalidades pendientes de desarrollo
+### F6. Indicadores organizacionales
 
-- Sistema de invitaciones para la activación de cuentas.
-- Indicadores agregados de bienestar organizacional.
-- Comparaciones organizacionales con umbrales mínimos de privacidad.
-- Mejoras adicionales en la administración de usuarios y organizaciones.
-- Ampliación de funcionalidades posteriores al MVP.
+- Panel de indicadores para el perfil organizacional.
+- Visualización de información agregada de bienestar.
+- Separación de la información según la organización correspondiente.
+- Aplicación de un umbral mínimo de cinco participantes para presentar indicadores.
+- Visualización de tendencias semanales y mensuales, respetando las condiciones de privacidad establecidas.
 
-## 5. Tecnologías utilizadas
+## 4. Perfiles de usuario
 
-- **Lenguaje:** Python.
+- **Administrador:** administra organizaciones y usuarios, y gestiona el acceso al sistema.
+- **Trabajador:** registra su bienestar, consulta su historial personal e interactúa con Bimo.
+- **Usuario organizacional:** consulta indicadores agregados correspondientes a su organización, sin acceso a los registros individuales de los trabajadores.
+
+## 5. Tecnologías y herramientas utilizadas
+
+- **Lenguaje de programación:** Python.
 - **Backend:** Flask.
 - **Frontend:** HTML, CSS y JavaScript.
 - **Base de datos:** SQLite.
 - **Gestión de datos:** Flask-SQLAlchemy.
 - **Autenticación:** Flask-Login.
 - **Seguridad de contraseñas:** Werkzeug Security.
-- **Pruebas:** pytest.
+- **Pruebas automatizadas:** pytest.
 - **Editor de código:** Visual Studio Code.
+- **Diseño de interfaces y mockups:** Figma.
 - **Control de versiones:** Git y GitHub.
-- **Diseño de interfaces:** Figma.
 
 ## 6. Estructura general del proyecto
 
@@ -85,13 +93,17 @@ BIMO/
 ├── crear_admin.py
 ├── requirements.txt
 ├── README.md
+├── CHANGELOG.md
 ├── tests/
 │   └── test_bimo.py
+├── static/
+│   └── img/
+│       └── bimo/
 └── instance/
     └── bimo.db
 ```
 
-La carpeta `instance/` contiene la base de datos local de la aplicación. No debe incorporarse al repositorio con información real de usuarios.
+La carpeta `instance/` contiene la base de datos local de la aplicación. No deben incorporarse al repositorio bases de datos con información real de usuarios.
 
 ## 7. Instalación y ejecución local
 
@@ -119,19 +131,25 @@ cd bimo-bienestar-emocional
 
 En Windows:
 
-```powershell
+```bash
 python -m venv .venv
 ```
 
-Activar el entorno virtual:
+Activar el entorno virtual mediante PowerShell:
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
 ```
 
+Alternativamente, desde CMD:
+
+```cmd
+.venv\Scripts\activate.bat
+```
+
 ### 7.3. Instalar dependencias
 
-Con el entorno virtual activado, ejecutar:
+Con el entorno virtual activado:
 
 ```bash
 python -m pip install -r requirements.txt
@@ -139,30 +157,19 @@ python -m pip install -r requirements.txt
 
 ### 7.4. Crear el primer administrador
 
-Para crear el primer usuario administrador de Bimo, ejecutar desde la carpeta principal del proyecto:
+Ejecutar desde la carpeta principal del proyecto:
 
 ```bash
 python crear_admin.py
 ```
 
-El programa solicitará interactivamente:
+El programa solicitará los datos necesarios para crear el usuario administrador.
 
-- Nombre del administrador.
-- Correo electrónico.
-- Creación de una contraseña.
-- Confirmación de la contraseña.
-
-La contraseña debe tener al menos 10 caracteres.
-
-El sistema verifica que el correo electrónico no esté registrado previamente y que ambas contraseñas coincidan.
-
-Una vez completado el proceso, el administrador será creado correctamente y podrá acceder al sistema mediante el inicio de sesión.
-
-La contraseña se almacena utilizando un mecanismo de hash seguro y no se guarda en texto plano.
+La contraseña debe tener al menos 10 caracteres. El sistema valida el correo electrónico y la coincidencia de las contraseñas. Las contraseñas se almacenan mediante mecanismos de hash y no en texto plano.
 
 ### 7.5. Ejecutar la aplicación
 
-Con el entorno virtual activado, ejecutar:
+Con el entorno virtual activado:
 
 ```bash
 python app.py
@@ -172,53 +179,68 @@ Abrir el navegador en:
 
 http://127.0.0.1:5000/login
 
-La aplicación utiliza una base de datos SQLite que se crea automáticamente cuando se ejecuta en un entorno normal.
+La aplicación utiliza SQLite para almacenar la información.
 
 ## 8. Ejecución de pruebas
 
-El proyecto utiliza pytest para realizar pruebas unitarias y de integración.
+El proyecto utiliza pytest para realizar pruebas automatizadas unitarias y de integración.
 
 Con el entorno virtual activado, ejecutar:
 
 ```bash
-python -m pytest
+python -m pytest -v
 ```
 
-Las pruebas utilizan una base de datos temporal en memoria, independiente de la base de datos de trabajo, para evitar modificar los datos reales durante su ejecución.
+La suite de pruebas contempla validaciones de:
 
-La suite contempla validaciones de:
-
-- Reglas de respuesta del agente Bimo.
 - Inicio de sesión y autenticación.
 - Control de acceso según perfil.
-- Privacidad de los registros personales.
 - Validación de puntuaciones y emociones.
-- Actualización de registros diarios.
-- Restricción del registro de bienestar al perfil trabajador.
-- Acceso al panel organizacional.
-- Rechazo de contraseñas incorrectas.
-- Redirección al inicio de sesión cuando no existe una sesión activa.
+- Registro y actualización del bienestar.
+- Historial y privacidad de los registros personales.
+- Respuestas del agente virtual Bimo.
+- Detección de patrones para la orientación preventiva F5.
+- Umbrales de privacidad de los indicadores organizacionales F6.
+- Separación de información entre organizaciones.
+- Validación de correo electrónico.
+- Gestión y cambio de contraseñas.
+- Desactivación de cuentas y pérdida de sesiones activas.
+- Asociación y actualización de factores contextuales.
 
-**Última ejecución de pruebas: 22 pruebas automatizadas aprobadas.**
+**Resultado de la última ejecución de pruebas documentada: 45 pruebas aprobadas.**
+
+Las pruebas utilizan una base de datos temporal para evitar modificar los datos de trabajo.
 
 ## 9. Privacidad y alcance
 
 Bimo tiene un enfoque preventivo y de bienestar emocional. No realiza diagnósticos clínicos ni reemplaza la atención de profesionales de salud mental.
 
-Los registros personales deben mantenerse privados y solo pueden ser consultados por el trabajador al que pertenecen.
+Los registros personales son privados y solo pueden ser consultados por el trabajador al que pertenecen.
 
-Los indicadores organizacionales futuros deberán presentarse de forma agregada, aplicando medidas que reduzcan el riesgo de identificación de las personas.
+Los indicadores organizacionales se presentan de forma agregada y consideran un mínimo de cinco participantes para evitar la exposición de información individual.
+
+El sistema incorpora controles de acceso según los perfiles de usuario y separación de la información correspondiente a cada organización.
 
 ## 10. Uso de inteligencia artificial
 
-Se utilizaron herramientas de asistencia basadas en inteligencia artificial como apoyo en tareas de planificación, redacción y diseño del proyecto.
+Se utilizaron herramientas de asistencia basadas en inteligencia artificial como apoyo en tareas de planificación, redacción y desarrollo del proyecto.
 
-La interacción del agente Bimo en el MVP funciona mediante reglas y respuestas predefinidas, sin utilizar IA generativa para producir sus respuestas.
+La interacción del agente Bimo funciona mediante reglas y respuestas predefinidas, sin utilizar inteligencia artificial generativa para producir sus respuestas dentro de la aplicación.
 
-## 11. Estado del proyecto
+## 11. Control de versiones
 
-Bimo se encuentra en la etapa de desarrollo y validación de su producto mínimo viable (MVP).
+El proyecto utiliza Git y GitHub para administrar los cambios del código fuente y mantener un historial de versiones.
 
-Las funcionalidades F1, F2, F3 y F4 cuentan con implementación local y pruebas automatizadas. Durante el desarrollo se han fortalecido los controles de acceso, la privacidad de los registros, las validaciones del bienestar y la gestión de usuarios mediante el perfil administrador.
+Se utiliza un archivo `CHANGELOG.md` para documentar las modificaciones relevantes.
 
-La aplicación puede instalarse y ejecutarse localmente siguiendo las instrucciones descritas en este documento. Asimismo, se ha verificado su funcionamiento en un entorno virtual independiente y se han ejecutado satisfactoriamente 20 pruebas automatizadas.
+La versión `v0.5.0` incorpora mejoras relacionadas con la seguridad de sesiones, la privacidad y la validación de usuarios.
+
+## 12. Estado actual del proyecto
+
+Bimo cuenta con la implementación de las seis funcionalidades definidas para su alcance: F1, F2, F3, F4, F5 y F6.
+
+La aplicación permite gestionar los perfiles de usuario, registrar y consultar el bienestar personal, entregar orientación mediante la mascota virtual y visualizar indicadores organizacionales agregados.
+
+Asimismo, dispone de pruebas automatizadas para validar las principales funcionalidades, controles de acceso y condiciones de privacidad.
+
+El proyecto puede instalarse y ejecutarse localmente siguiendo las instrucciones descritas en este documento.
