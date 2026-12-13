@@ -64,6 +64,15 @@ Desarrollar una aplicación web que permita registrar voluntariamente el bienest
 - Separación de la información según la organización correspondiente.
 - Aplicación de un umbral mínimo de cinco participantes para presentar indicadores.
 - Visualización de tendencias semanales y mensuales, respetando las condiciones de privacidad establecidas.
+- Herramientas de consulta y visualización de información organizacional.
+
+### Mejoras de interfaz y experiencia de usuario
+
+- Actualización de la interfaz del panel organizacional.
+- Ajustes de presentación y visualización de indicadores.
+- Mejoras en las secciones de ayuda y sugerencias y configuración de cuenta.
+- Ajustes en la navegación y retorno según el perfil de usuario.
+- Incorporación de nuevos recursos visuales para la mascota virtual Bimo.
 
 ## 4. Perfiles de usuario
 
@@ -103,7 +112,7 @@ BIMO/
     └── bimo.db
 ```
 
-La carpeta `instance/` contiene la base de datos local de la aplicación. No deben incorporarse al repositorio bases de datos con información real de usuarios.
+La carpeta `instance/` contiene la base de datos local de la aplicación. Esta carpeta y el archivo de base de datos se generan durante la ejecución cuando corresponde. No deben incorporarse al repositorio bases de datos que contengan información real de usuarios.
 
 ## 7. Instalación y ejecución local
 
@@ -155,7 +164,21 @@ Con el entorno virtual activado:
 python -m pip install -r requirements.txt
 ```
 
-### 7.4. Crear el primer administrador
+### 7.4. Configurar la clave de seguridad
+
+La aplicación utiliza la variable de entorno `SECRET_KEY` para proteger las sesiones de usuario.
+
+En PowerShell se puede establecer una clave propia para la sesión actual mediante:
+
+```powershell
+$env:SECRET_KEY = "reemplazar-por-una-clave-segura"
+```
+
+Para entornos de producción se debe configurar una clave secreta propia, segura y no compartirla ni incorporarla al repositorio.
+
+Si no se define esta variable, la aplicación utiliza una clave predeterminada destinada al desarrollo local.
+
+### 7.5. Crear el primer administrador
 
 Ejecutar desde la carpeta principal del proyecto:
 
@@ -167,13 +190,15 @@ El programa solicitará los datos necesarios para crear el usuario administrador
 
 La contraseña debe tener al menos 10 caracteres. El sistema valida el correo electrónico y la coincidencia de las contraseñas. Las contraseñas se almacenan mediante mecanismos de hash y no en texto plano.
 
-### 7.5. Ejecutar la aplicación
+### 7.6. Ejecutar la aplicación
 
 Con el entorno virtual activado:
 
 ```bash
 python app.py
 ```
+
+La aplicación crea automáticamente la carpeta de instancia y las tablas de la base de datos cuando se inicia en modo normal.
 
 Abrir el navegador en:
 
@@ -209,7 +234,7 @@ La suite de pruebas contempla validaciones de:
 
 **Resultado de la última ejecución de pruebas documentada: 45 pruebas aprobadas.**
 
-Las pruebas utilizan una base de datos temporal para evitar modificar los datos de trabajo.
+Las pruebas utilizan una base de datos independiente para evitar modificar los datos de trabajo.
 
 ## 9. Privacidad y alcance
 
@@ -233,7 +258,7 @@ El proyecto utiliza Git y GitHub para administrar los cambios del código fuente
 
 Se utiliza un archivo `CHANGELOG.md` para documentar las modificaciones relevantes.
 
-La versión `v0.5.0` incorpora mejoras relacionadas con la seguridad de sesiones, la privacidad y la validación de usuarios.
+La versión `v0.6.0` corresponde a la versión candidata de cierre del proyecto, que incorpora mejoras de interfaz, ajustes del panel organizacional y recursos visuales de la mascota virtual Bimo, junto con las funcionalidades y medidas de seguridad desarrolladas en las versiones anteriores.
 
 ## 12. Estado actual del proyecto
 

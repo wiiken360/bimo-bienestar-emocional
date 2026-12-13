@@ -2,6 +2,21 @@
 
 Este archivo registra las versiones y principales modificaciones del proyecto Bimo.
 
+## [0.6.0] - 2026-12-13
+
+### Mejoras del panel organizacional e interfaz
+
+- Actualización y mejora de la interfaz del panel organizacional.
+- Incorporación y ajustes de las secciones de ayuda y sugerencias y configuración de cuenta.
+- Corrección de la navegación de retorno según el perfil de usuario.
+- Incorporación de la nueva imagen `bimo_asomado.png` para la mascota virtual Bimo.
+
+### Validación
+
+- 45 pruebas automatizadas aprobadas.
+- Verificación de las funcionalidades existentes.
+- Comprobación de controles de acceso y privacidad de la información.
+
 ## [0.5.0] - 2026-12-11
 
 ### Mejoras de seguridad y control de acceso
