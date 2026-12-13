@@ -3,7 +3,7 @@ from datetime import date
 import os
 import re
 
-from flask import Flask, render_template_string, request, redirect, url_for
+from flask import Flask, render_template_string, request, redirect, url_for, jsonify
 from flask_sqlalchemy import SQLAlchemy
 
 from flask_login import (
@@ -167,6 +167,61 @@ class RegistroFactor(db.Model):
         ),
     )
 
+# Miniobjetivos diarios de cada usuario
+class Miniobjetivo(db.Model):
+    __tablename__ = "miniobjetivo"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    texto = db.Column(db.String(160), nullable=False)
+
+    fecha = db.Column(db.Date, nullable=False)
+
+    completado = db.Column(
+        db.Boolean,
+        default=False,
+        nullable=False
+    )
+
+    sugerido = db.Column(
+        db.Boolean,
+        default=False,
+        nullable=False
+    )
+
+    usuario_id = db.Column(
+        db.Integer,
+        db.ForeignKey("usuario.id"),
+        nullable=False
+    )
+
+    usuario = db.relationship(
+        "Usuario",
+        backref=db.backref("miniobjetivos", lazy=True)
+    )
+    # Consultas y sugerencias del espacio organizacional
+class SolicitudOrganizacional(db.Model):
+    __tablename__ = "solicitud_organizacional"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    tipo = db.Column(db.String(30), nullable=False)
+    asunto = db.Column(db.String(120), nullable=False)
+    mensaje = db.Column(db.Text, nullable=False)
+
+    fecha = db.Column(
+        db.DateTime,
+        default=db.func.current_timestamp(),
+        nullable=False
+    )
+
+    usuario_id = db.Column(
+        db.Integer,
+        db.ForeignKey("usuario.id"),
+        nullable=False
+    )
+
+    usuario = db.relationship("Usuario")
 # Crear las tablas al ejecutar la aplicación normalmente.
 # Durante las pruebas se utilizará una base de datos independiente.
 if os.environ.get("BIMO_TESTING") != "1":
@@ -194,74 +249,473 @@ if os.environ.get("BIMO_TESTING") != "1":
 
         db.session.commit()
 
+
 LOGIN_PAGINA = """
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bimo | Iniciar sesión</title>
+    <title>Bimo | Bienestar emocional</title>
+
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
+            margin: 0;
+            min-height: 100vh;
             font-family: Arial, sans-serif;
-            background: #eef5ff;
-            color: #293653;
-            text-align: center;
-            padding: 50px 15px;
+            background: #f2f6fd;
+            color: #293b58;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
         }
-        .tarjeta {
+
+        .login-contenedor {
+            width: 100%;
+            max-width: 1050px;
+            min-height: 550px;
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
             background: white;
-            max-width: 380px;
-            margin: auto;
-            padding: 30px;
-            border-radius: 24px;
-            box-shadow: 0 8px 25px #cbd7e8;
+            border-radius: 28px;
+            overflow: hidden;
+            box-shadow: 0 18px 55px rgba(70, 103, 150, 0.13);
         }
-        .mascota { font-size: 75px; }
-        input {
-            width: 85%;
-            padding: 12px;
-            margin: 10px;
-            border: 1px solid #ccd5e5;
-            border-radius: 10px;
+
+        /* PANEL DE BIENESTAR */
+
+        .panel-bienestar {
+            position: relative;
+            overflow: hidden;
+            padding: 40px 45px;
+            background: linear-gradient(145deg, #e7f2ff, #edf5ff 55%, #e5f6f3);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
         }
-        button {
-            background: #6387e8;
-            color: white;
+
+        .marca {
+            color: #527eb9;
+            font-size: 13px;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .contenido-bienestar {
+            position: relative;
+            z-index: 2;
+            margin-top: 25px;
+        }
+
+        .contenido-bienestar h1 {
+            font-size: 39px;
+            line-height: 1.2;
+            color: #29486d;
+            margin: 0 0 15px;
+        }
+
+        .contenido-bienestar h2 {
+            font-size: 20px;
+            font-weight: 500;
+            color: #6387b3;
+            margin: 0 0 18px;
+        }
+
+        .contenido-bienestar p {
+            max-width: 390px;
+            color: #647b98;
+            font-size: 15px;
+            line-height: 1.8;
+        }
+
+        /* ILUSTRACIÓN ABSTRACTA */
+
+        .ilustracion {
+            position: relative;
+            height: 175px;
+            max-width: 390px;
+            margin: 20px auto 10px;
+        }
+
+        .circulo-grande {
+            position: absolute;
+            width: 155px;
+            height: 155px;
+            border-radius: 50%;
+            background: linear-gradient(140deg, #b8ddf8, #c8e9e7);
+            left: 50%;
+            top: 5px;
+            transform: translateX(-50%);
+        }
+
+        .circulo-interior {
+            position: absolute;
+            width: 105px;
+            height: 105px;
+            border-radius: 50%;
+            background: #f5fbff;
+            left: 50%;
+            top: 30px;
+            transform: translateX(-50%);
+            box-shadow: 0 8px 25px rgba(91, 145, 185, 0.13);
+        }
+
+        .corazon {
+            position: absolute;
+            left: 50%;
+            top: 52px;
+            transform: translateX(-50%);
+            font-size: 48px;
+            color: #6bbeb8;
+        }
+
+        .burbuja {
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 53px;
+            height: 53px;
+            border-radius: 18px;
+            background: rgba(255,255,255,0.9);
+            box-shadow: 0 6px 20px rgba(85, 130, 170, 0.12);
+            font-size: 25px;
+        }
+
+        .burbuja-1 {
+            left: 13%;
+            top: 25px;
+            transform: rotate(-10deg);
+        }
+
+        .burbuja-2 {
+            right: 12%;
+            top: 10px;
+            transform: rotate(9deg);
+        }
+
+        .burbuja-3 {
+            right: 20%;
+            bottom: 0;
+            transform: rotate(-7deg);
+        }
+
+        .mensaje-final {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #5d7898;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .mensaje-final img {
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
+        }
+
+        /* PANEL DE INICIO DE SESIÓN */
+
+        .panel-login {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 40px 45px;
+        }
+
+        .encabezado-login {
+            margin-bottom: 35px;
+        }
+
+        .encabezado-login h2 {
+            color: #2c405e;
+            font-size: 29px;
+            margin: 0 0 12px;
+        }
+
+        .encabezado-login p {
+            color: #8492a6;
+            font-size: 14px;
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        .campo {
+            margin-bottom: 21px;
+        }
+
+        .campo label {
+            display: block;
+            margin-bottom: 9px;
+            color: #52647e;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .campo input {
+            width: 100%;
+            height: 49px;
+            padding: 0 16px;
+            border: 1px solid #dce4ef;
+            border-radius: 11px;
+            outline: none;
+            font-size: 14px;
+            color: #34445c;
+            background: #fbfcfe;
+            transition: 0.2s;
+        }
+
+        .campo input:focus {
+            border-color: #7395e9;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(99, 135, 232, 0.10);
+        }
+
+        .campo input::placeholder {
+            color: #a6b0be;
+        }
+
+        .boton-login {
+            width: 100%;
+            height: 49px;
             border: none;
-            border-radius: 12px;
-            padding: 12px 25px;
+            border-radius: 11px;
+            background: linear-gradient(100deg, #6387e8, #7699ed);
+            color: white;
+            font-size: 15px;
+            font-weight: bold;
             cursor: pointer;
+            margin-top: 7px;
+            transition: 0.2s;
         }
-        .error { color: #c0392b; }
+
+        .boton-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 18px rgba(99, 135, 232, 0.25);
+        }
+
+        .error {
+            color: #c0392b;
+            background: #fff0ef;
+            border-radius: 9px;
+            padding: 11px;
+            font-size: 13px;
+            text-align: center;
+            margin-top: 18px;
+        }
+
+.pie-login {
+    margin-top: 30px;
+    padding-top: 20px;
+    border-top: 1px solid #edf0f5;
+    text-align: center;
+    color: #8492a6;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.privacidad-titulo {
+    color: #527eb9;
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 6px;
+}
+
+.pie-login p {
+    margin: 0;
+}
+
+        /* ADAPTACIÓN A CELULARES */
+
+        @media (max-width: 760px) {
+            body {
+                padding: 18px;
+                align-items: flex-start;
+            }
+
+            .login-contenedor {
+                grid-template-columns: 1fr;
+                max-width: 450px;
+                min-height: auto;
+                border-radius: 22px;
+            }
+
+            .panel-bienestar {
+                padding: 30px 27px 20px;
+            }
+
+            .contenido-bienestar {
+                margin-top: 25px;
+            }
+
+            .contenido-bienestar h1 {
+                font-size: 29px;
+            }
+
+            .contenido-bienestar h2 {
+                font-size: 17px;
+            }
+
+            .contenido-bienestar p {
+                font-size: 13px;
+            }
+
+            .ilustracion {
+                height: 135px;
+                transform: scale(0.85);
+                margin: 0 auto;
+            }
+
+            .mensaje-final {
+                margin-top: 10px;
+            }
+
+            .panel-login {
+                padding: 35px 28px;
+            }
+
+            .encabezado-login {
+                margin-bottom: 25px;
+            }
+        }
     </style>
 </head>
+
 <body>
-    <div class="tarjeta">
-<div class="mascota">
-    <img src="{{ url_for('static', filename='img/bimo/bimo_calma.png') }}"
-         alt="Bimo"
-         style="width: 110px; height: 110px; object-fit: contain;">
-</div>
-        <h2>¡Bienvenido a Bimo!</h2>
-        <p>Ingresa a tu espacio de bienestar emocional.</p>
 
-        <form method="POST">
-            <input type="email" name="correo"
-                   placeholder="Correo electrónico" required>
+    <main class="login-contenedor">
 
-            <input type="password" name="contrasena"
-                   placeholder="Contraseña" required>
+        <section class="panel-bienestar">
 
-            <br>
-            <button type="submit">Iniciar sesión</button>
-        </form>
+            <div class="marca">
+                BIMO · BIENESTAR EMOCIONAL
+            </div>
 
-        {% if error %}
-            <p class="error">{{ error }}</p>
-        {% endif %}
+            <div class="contenido-bienestar">
+
+                <h1>Conecta contigo.</h1>
+
+                <h2>Reconoce. Comprende. Avanza.</h2>
+
+                <p>
+                    Un espacio para detenerte, escuchar tus emociones
+                    y dedicar un momento a tu bienestar.
+                    Cada pequeño paso cuenta.
+                </p>
+
+                <div class="ilustracion">
+
+                    <div class="circulo-grande"></div>
+                    <div class="circulo-interior"></div>
+
+                    <div class="corazon">♡</div>
+
+                    <div class="burbuja burbuja-1">☀</div>
+                    <div class="burbuja burbuja-2">☁</div>
+                    <div class="burbuja burbuja-3">✿</div>
+
+                </div>
+
+            </div>
+
+            <div class="mensaje-final">
+
+                <img
+                    src="{{ url_for('static', filename='img/bimo/bimo_calma.png') }}"
+                    alt="Bimo">
+
+                <span>
+                    Bimo te acompaña en el camino hacia
+                    tu bienestar emocional.
+                </span>
+
+            </div>
+
+        </section>
+
+
+        <section class="panel-login">
+
+            <div class="encabezado-login">
+
+                <h2>¡Bienvenido/a!</h2>
+
+                <p>
+                    Nos alegra tenerte aquí.
+                    Ingresa a tu espacio personal de bienestar.
+                </p>
+
+            </div>
+
+            <form method="POST">
+
+                <div class="campo">
+
+                    <label for="correo">
+                        Correo electrónico
+                    </label>
+
+                    <input
+                        type="email"
+                        id="correo"
+                        name="correo"
+                        placeholder="Ingresa tu correo electrónico"
+                        autocomplete="username"
+                        required>
+
+                </div>
+
+                <div class="campo">
+
+                    <label for="contrasena">
+                        Contraseña
+                    </label>
+
+                    <input
+                        type="password"
+                        id="contrasena"
+                        name="contrasena"
+                        placeholder="Ingresa tu contraseña"
+                        autocomplete="current-password"
+                        required>
+
+                </div>
+
+                <button type="submit" class="boton-login">
+                    Iniciar sesión
+                </button>
+
+            </form>
+
+            {% if error %}
+                <p class="error">{{ error }}</p>
+            {% endif %}
+
+<div class="pie-login">
+
+    <div class="privacidad-titulo">
+        🔒 Tu bienestar, tu espacio privado.
     </div>
-  
+
+    <p>
+        Tu información personal y tus registros emocionales
+        son confidenciales. En Bimo cuidamos tu privacidad.
+    </p>
+
+</div>
+
+        </section>
+
+    </main>
+
 </body>
 </html>
 """
@@ -524,10 +978,10 @@ PAGINA = """
 
         /* Contenido principal */
         .contenido {
-            margin-left: 245px;
-            padding: 35px;
-            min-height: 100vh;
-        }
+    margin-left: 245px;
+    padding: 5px 35px 35px;
+    min-height: 100vh;
+}
 
         .encabezado {
             margin-bottom: 28px;
@@ -627,7 +1081,20 @@ PAGINA = """
             border-radius: 12px;
             line-height: 1.5;
         }
+        .mensaje-registro {
+    text-align: center;
+    padding: 18px 110px 20px 25px;
+    box-sizing: border-box;
+}
 
+.mensaje-registro p {
+    max-width: 620px;
+    margin: 9px auto 0;
+    line-height: 1.6;
+    text-align: center;
+    position: relative;
+    z-index: 2;
+}
         .grafico {
             display: flex;
             align-items: flex-end;
@@ -736,19 +1203,19 @@ PAGINA = """
             }
         }
             /* Mascota virtual Bimo */
-        .bimo-flotante {
-            position: fixed;
-            right: 25px;
-            bottom: 20px;
-            z-index: 1000;
-            border: none;
-            background: transparent;
-            cursor: pointer;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-
+.bimo-flotante {
+    position: fixed;
+    right: 25px;
+    bottom: 20px;
+    z-index: 1000;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: 10px;
+}
 
 /* Contenedor de Bimo flotante */
 .bimo-flotante .bimo-avatar {
@@ -884,15 +1351,28 @@ PAGINA = """
     animation: saltito 0.5s ease;
 }
 
-        .bimo-etiqueta {
-            background: white;
-            color: #5275d5;
-            padding: 7px 15px;
-            border-radius: 20px;
-            font-weight: bold;
-            font-size: 13px;
-            box-shadow: 0 3px 12px #00000018;
-        }
+.bimo-etiqueta {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: white;
+    color: #34445f;
+    padding: 12px 15px;
+    border-radius: 16px;
+    font-size: 13px;
+    font-weight: normal;
+    line-height: 1.45;
+    max-width: 280px;
+    width: max-content;
+    white-space: normal;
+    text-align: center;
+    box-shadow: 0 3px 12px #00000018;
+}
+
+.bimo-etiqueta strong {
+    color: #299bb8;
+    font-size: 14px;
+}
 
         @keyframes respirar {
             0%, 100% { transform: translateY(0) scale(1); }
@@ -1051,34 +1531,229 @@ PAGINA = """
     font-size: 26px;
 }
 
+/* =====================================
+   DISEÑO DE BIENVENIDA Y BLOQUE DE BIMО
+===================================== */
+
+#seccion-inicio .bienvenida-superior {
+    margin: 10px 0 16px;
+    padding: 14px 20px;
+    background: rgba(255,255,255,0.65);
+    border-radius: 16px;
+}
+
+#seccion-inicio .bienvenida-superior h2 {
+    margin: 0 0 6px;
+    color: #34445f;
+    font-size: 27px;
+}
+
+#seccion-inicio .fecha-bienvenida {
+    margin: 0;
+    color: #159fc4;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+/* TARJETA PRINCIPAL */
 #seccion-inicio .tarjeta.bienvenida {
-    padding: 16px 24px;
+    position: relative;
+    width: 100%;
+    max-width: none;
+    margin: 20px 0 15px;
+    padding: 65px 28px 20px;
+    box-sizing: border-box;
+    overflow: visible;
+    border-radius: 22px;
+}
+
+/* BIMО APOYADO SOBRE EL BLOQUE */
+#seccion-inicio .mascota {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 10;
+    width: 190px;
+    height: 130px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#seccion-inicio .mascota img {
+    width: 250px !important;
+    height: 180px !important;
+    object-fit: contain;
+}
+
+/* GLOBO DE DIÁLOGO */
+#seccion-inicio .globo-bimo {
+    position: absolute;
+    top: -50px;
+    left: calc(50% + 60px);
+    z-index: 11;
+    background: #ffffff;
+    color: #34445f;
+    padding: 12px 18px;
+    border-radius: 18px 18px 18px 4px;
+    box-shadow: 0 4px 14px rgba(50,70,100,0.12);
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* BLOQUE INDEPENDIENTE DE EMOCIONES */
+#seccion-inicio .selector-bienestar {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+    margin: 35px auto 25px;
+    padding: 45px 25px 28px;
+    box-sizing: border-box;
+    background: #ffffff;
+    border: 3px solid #20a9d5;
+    border-radius: 24px;
+    box-shadow: 0 7px 22px rgba(50,90,130,0.08);
+    text-align: center;
+}
+
+#seccion-inicio .selector-bienestar h3 {
+    color: #34445f;
+    font-size: 23px;
+    margin: 0 0 10px;
+}
+
+#seccion-inicio .instruccion-bienestar {
+    font-size: 15px;
+    color: #8491a7;
+    margin-bottom: 25px;
+}
+
+/* CARITAS */
+#seccion-inicio .caritas-bienestar {
+    max-width: 600px;
+    margin: 0 auto;
+    gap: 14px;
+}
+
+#seccion-inicio .carita-opcion {
+    min-height: 100px;
+    border-radius: 19px;
+}
+
+#seccion-inicio .carita-opcion .cara {
+    width: 65px;
+    height: 65px;
+    font-size: 43px;
+}
+/* DISTRIBUCIÓN EN DOS COLUMNAS */
+#seccion-inicio .inicio-columnas {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+    gap: 24px;
+    align-items: start;
+    width: 100%;
+}
+
+#seccion-inicio .inicio-principal {
+    min-width: 0;
+}
+
+/* REGISTRO EMOCIONAL */
+#seccion-inicio .selector-bienestar {
+    width: 100%;
+    max-width: none;
+    margin: 10px 0 15px;
+    box-sizing: border-box;
+}
+
+/* BIMО SOBRE LA COLUMNA IZQUIERDA */
+#seccion-inicio .mascota {
+    left: 30%;
+}
+
+#seccion-inicio .globo-bimo {
+    left: calc(30% + 100px);
+}
+
+/* MÓDULO DE MICRO HÁBITOS */
+#seccion-inicio .modulo-microhabitos {
+    margin-top: -80px;
+    padding: 25px;
+    background: #ffffff;
+    border: 1px solid #e5eaf2;
+    border-radius: 22px;
+    box-shadow: 0 7px 22px rgba(50,90,130,0.07);
+    min-height: 260px;
+    box-sizing: border-box;
+}
+
+#seccion-inicio .modulo-microhabitos h3 {
+    margin: 0 0 12px;
+    color: #34445f;
+    font-size: 21px;
+}
+
+#seccion-inicio .modulo-microhabitos > p {
+    color: #718096;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+#seccion-inicio .microhabitos-proximamente {
+    margin-top: 25px;
+    padding: 25px 18px;
+    text-align: center;
+    background: #f2f7fc;
+    border: 1px dashed #b9d5e8;
+    border-radius: 17px;
+}
+
+#seccion-inicio .microhabitos-proximamente span {
+    display: block;
+    font-size: 34px;
+    margin-bottom: 12px;
+}
+
+#seccion-inicio .microhabitos-proximamente strong {
+    color: #299cba;
+    font-size: 16px;
+}
+
+#seccion-inicio .microhabitos-proximamente p {
+    color: #718096;
+    font-size: 13px;
+    line-height: 1.5;
     margin-bottom: 0;
 }
+/* ADAPTACIÓN A PANTALLAS PEQUEÑAS */
+@media (max-width: 600px) {
+    #seccion-inicio .tarjeta.bienvenida {
+        padding: 95px 12px 22px;
+    }
 
-#seccion-inicio .mascota {
-    font-size: 68px;
-    line-height: 1;
-}
+    #seccion-inicio .globo-bimo {
+        left: auto;
+        right: 5px;
+        top: 0;
+        font-size: 12px;
+        padding: 9px 11px;
+    }
 
-#seccion-inicio .bienvenida h2 {
-    margin: 8px 0;
-}
+    #seccion-inicio .selector-bienestar {
+        padding: 40px 10px 20px;
+    }
 
-#seccion-inicio .bienvenida > p {
-    margin: 8px 0;
-}
+    #seccion-inicio .caritas-bienestar {
+        gap: 5px;
+    }
 
-#seccion-inicio .formulario {
-    margin-top: 12px;
-}
-
-#seccion-inicio .formulario label {
-    margin: 10px 0 5px;
-}
-
-#seccion-inicio .formulario select {
-    padding: 9px;
+    #seccion-inicio .carita-opcion .cara {
+        width: 42px;
+        height: 42px;
+        font-size: 29px;
+    }
 }
 
 #seccion-inicio .boton-principal {
@@ -1189,6 +1864,56 @@ PAGINA = """
         grid-template-columns: 1fr;
     }
 }
+/* Gráfico comparativo de factores */
+#graficoFactorContenedor {
+    width: 100%;
+    overflow-x: auto;
+    margin-top: 8px;
+    padding: 8px 0;
+}
+
+#graficoFactor {
+    width: 100%;
+    min-width: 500px;
+    height: 280px;
+    display: block;
+    margin: 0 auto;
+}
+
+/* Leyenda debajo del gráfico */
+.leyenda-factores {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 20px;
+    margin: 12px auto 8px;
+    padding: 16px 18px;
+    background: #f8faff;
+    border: 1px solid #e8edf6;
+    border-radius: 12px;
+}
+
+.item-leyenda-factor {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #53617a;
+    font-size: 12px;
+    font-weight: 600;
+    min-width: 0;
+}
+
+.color-leyenda-factor {
+    width: 19px;
+    height: 4px;
+    border-radius: 5px;
+    flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+    .leyenda-factores {
+        grid-template-columns: 1fr;
+    }
+}
 @keyframes aparecerEvolucion {
     from {
         opacity: 0;
@@ -1210,6 +1935,212 @@ PAGINA = """
     }
 }
 
+/* SELECTOR VISUAL DE BIENESTAR */
+.selector-bienestar {
+    width: 100%;
+    max-width: 650px;
+    margin: -5px auto 22px;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.selector-bienestar h3 {
+    color: #34445f;
+    font-size: 20px;
+    margin-top: -22px;
+    margin-bottom: 7px;
+    transform: translateY(-42px);
+}
+
+.instruccion-bienestar {
+    color: #8491a7;
+    font-size: 14px;
+    margin-top: -5px;
+    margin-bottom: 18px;
+    transform: translateY(-32px);
+}
+
+.caritas-bienestar {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+    transform: translateY(-55px);
+    box-sizing: border-box;
+}
+
+.carita-opcion {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 12px 4px;
+    border: 2px solid transparent;
+    border-radius: 16px;
+    box-sizing: border-box;
+    cursor: pointer;
+    transition: all 0.22s ease;
+    box-shadow: 0 3px 10px rgba(50, 70, 100, 0.05);
+}
+
+.carita-opcion input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+.carita-opcion .cara {
+    width: 54px;
+    height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 34px;
+    background: rgba(255,255,255,0.65);
+    transition: transform 0.22s ease;
+}
+
+.nombre-nivel {
+    font-size: 12px;
+    font-weight: 700;
+    color: #43516a;
+    white-space: nowrap;
+}
+
+.nivel-1 { background: #fff0f1; border-color: #fbe0e3; }
+.nivel-2 { background: #fff4e9; border-color: #f8e5d1; }
+.nivel-3 { background: #fffbea; border-color: #f5edcf; }
+.nivel-4 { background: #effaf2; border-color: #dcefe1; }
+.nivel-5 { background: #edfaff; border-color: #d7eff7; }
+
+.carita-opcion:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 7px 16px rgba(50, 70, 100, 0.10);
+}
+
+.carita-opcion:hover .cara {
+    transform: scale(1.06);
+}
+
+.carita-opcion:has(input:checked) {
+    border-color: #6387e8;
+    box-shadow: 0 5px 17px rgba(99, 135, 232, 0.20);
+    transform: translateY(-3px);
+}
+
+.carita-opcion:has(input:checked) .cara {
+    transform: scale(1.08);
+}
+
+.carita-opcion:has(input:checked) .nombre-nivel {
+    color: #5276cf;
+}
+
+.carita-opcion:focus-within {
+    outline: 2px solid #6387e8;
+    outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+    .caritas-bienestar {
+        gap: 5px;
+    }
+
+    .carita-opcion {
+        padding: 10px 2px;
+        gap: 7px;
+        border-radius: 13px;
+    }
+
+    .carita-opcion .cara {
+        width: 42px;
+        height: 42px;
+        font-size: 27px;
+    }
+
+    .nombre-nivel {
+        font-size: 10px;
+        white-space: normal;
+    }
+}
+/* AJUSTE DE ALINEACIÓN Y CARITAS SIN TEXTO */
+.caritas-bienestar {
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    justify-items: stretch;
+    gap: 10px;
+    box-sizing: border-box;
+}
+
+.carita-opcion {
+    width: 100%;
+    min-width: 0;
+    min-height: 88px;
+    padding: 12px 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+}
+
+.carita-opcion .cara {
+    margin: 0 auto;
+}
+
+.nombre-nivel {
+    display: none !important;
+}
+/* Alineación de objetivos y papelera */
+.miniobjetivo-fila {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    margin-bottom: 8px;
+}
+
+.miniobjetivo-fila > .form-miniobjetivo {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+}
+
+.miniobjetivo-fila .miniobjetivo-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+    margin: 0;
+}
+
+.form-eliminar-miniobjetivo {
+    margin: 0;
+    flex-shrink: 0;
+}
+
+.form-eliminar-miniobjetivo button {
+    border: none;
+    background: #fff0f0;
+    color: #d9534f;
+    border-radius: 10px;
+    padding: 9px 11px;
+    cursor: pointer;
+    font-size: 16px;
+}
+
+.form-eliminar-miniobjetivo button:hover {
+    background: #ffdddd;
+}
     </style>
 </head>
 
@@ -1220,16 +2151,15 @@ PAGINA = """
 
         <div class="logo">
 <div class="logo-mascota">
-    <img src="{{ url_for('static', filename='img/bimo/bimo_calma.png') }}"
-         alt="Bimo">
+<img src="{{ url_for('static', filename='img/bimo/bimo_calma.png') }}" alt="Bimo">
 </div>
             <h2>Bimo</h2>
             <p>Tu espacio de bienestar</p>
         </div>
 
         <nav class="navegacion">
-            <button class="nav-boton activo"
-                    onclick="mostrarSeccion('inicio', this)">
+<button class="nav-boton {% if seccion_activa == 'inicio' %}activo{% endif %}"
+        onclick="mostrarSeccion('inicio', this)">
                 🏠 Inicio
             </button>
 
@@ -1238,9 +2168,10 @@ PAGINA = """
                 📊 Mi evolución
             </button>
 
-<button class="nav-boton"
-        onclick="mostrarSeccion('historial', this)">
-    📅 Mi historial
+
+<button class="nav-boton {% if seccion_activa == 'microhabitos' %}activo{% endif %}"
+        onclick="mostrarSeccion('microhabitos', this)">
+    🌱 Microhábitos
 </button>
 
 <a class="nav-boton"
@@ -1248,6 +2179,11 @@ PAGINA = """
    style="display: block; text-decoration: none;">
     🔐 Cambiar contraseña
 </a>
+
+<button class="nav-boton"
+        onclick="mostrarSeccion('ayuda', this)">
+    ❓ Centro de ayuda
+</button>
 
 </nav>
 
@@ -1263,44 +2199,83 @@ PAGINA = """
     <main class="contenido">
 
         <!-- SECCIÓN INICIO -->
-        <section id="seccion-inicio" class="seccion activa">
+<section id="seccion-inicio"
+         class="seccion {% if seccion_activa == 'inicio' %}activa{% endif %}">
 
-            <div class="encabezado">
-                <h1>Mi espacio emocional</h1>
-                <p>Un espacio para reconocer y cuidar tu bienestar.</p>
-            </div>
 
-            <div class="tarjeta bienvenida">
+<!-- BIENVENIDA PERSONALIZADA -->
+<div class="bienvenida-superior">
+    <h2>¡Hola, {{ current_user.nombre }}! Qué bueno tenerte aquí</h2>
 
-<div class="mascota">
-    <img id="bimoInicio"
-         src="{{ url_for('static', filename='img/bimo/bimo_calma.png') }}"
-         alt="Bimo"
-         style="width: 150px; height: 150px; object-fit: contain;">
+    <p class="mensaje-bienvenida">
+        Tómate 5 minutos hoy para cuidar de ti.
+    </p>
+
+    <p class="fecha-bienvenida">{{ fecha_hoy }}</p>
 </div>
 
-                <h2>¡Hola! Soy Bimo</h2>
+<div class="tarjeta bienvenida">
 
-                <p>Estoy aquí para acompañarte.</p>
+    <!-- BIMО ASOMADO SOBRE LA TARJETA -->
+    <div class="mascota">
+        <img id="bimoInicio"
+             src="{{ url_for('static', filename='img/bimo/bimo_asomado.png') }}"
+             alt="Bimo">
+    </div>
 
-                <p><strong>¿Cómo te sientes hoy?</strong></p>
+    <!-- GLOBO DE DIÁLOGO -->
+<div class="globo-bimo">
+    ¡Estoy aquí para acompañarte!
+</div>
 
-                <form method="POST" class="formulario">
+    <form method="POST" class="formulario">
+    <div class="inicio-columnas">
 
-                    <label for="puntuacion">
-                        Tu nivel de bienestar:
-                    </label>
+    <div class="inicio-principal">
 
-                    <select name="puntuacion"
-                            id="puntuacion"
-                            required>
-                        <option value="">Elige del 1 al 5</option>
-                        <option value="1">1 - Muy bajo</option>
-                        <option value="2">2 - Bajo</option>
-                        <option value="3">3 - Intermedio</option>
-                        <option value="4">4 - Bueno</option>
-                        <option value="5">5 - Muy bueno</option>
-                    </select>
+
+<div class="selector-bienestar">
+
+    <h3>¿Cómo te sientes hoy?</h3>
+
+    <p class="instruccion-bienestar">
+        Selecciona la carita que mejor representa tu nivel de bienestar.
+    </p>
+
+    <div class="caritas-bienestar">
+
+        <label class="carita-opcion nivel-1">
+            <input type="radio" name="puntuacion" value="1" required>
+            <span class="cara">😢</span>
+            <span class="nombre-nivel">Muy bajo</span>
+        </label>
+
+        <label class="carita-opcion nivel-2">
+            <input type="radio" name="puntuacion" value="2">
+            <span class="cara">😟</span>
+            <span class="nombre-nivel">Bajo</span>
+        </label>
+
+        <label class="carita-opcion nivel-3">
+            <input type="radio" name="puntuacion" value="3">
+            <span class="cara">😐</span>
+            <span class="nombre-nivel">Intermedio</span>
+        </label>
+
+        <label class="carita-opcion nivel-4">
+            <input type="radio" name="puntuacion" value="4">
+            <span class="cara">😊</span>
+            <span class="nombre-nivel">Bueno</span>
+        </label>
+
+        <label class="carita-opcion nivel-5">
+            <input type="radio" name="puntuacion" value="5">
+            <span class="cara">😄</span>
+            <span class="nombre-nivel">Muy bueno</span>
+        </label>
+
+    </div>
+</div>
 
                     <label for="emocion">
                         Selecciona una emoción:
@@ -1313,7 +2288,6 @@ PAGINA = """
                         <option value="">Elige una emoción</option>
                         <option value="alegria">😊 Alegría</option>
                         <option value="tristeza">😔 Tristeza</option>
-                        <option value="estres">😣 Estrés</option>
                         <option value="enojo">😠 Enojo</option>
                         <option value="miedo">😨 Miedo</option>
                         <option value="calma">😌 Calma</option>
@@ -1391,77 +2365,492 @@ PAGINA = """
     }
 }
 </style>
+<style>
+/* COMPACTAR ESPACIOS DE LA PANTALLA DE INICIO */
+
+#seccion-inicio .tarjeta.bienvenida {
+    margin-top: 0 !important;
+    margin-bottom: 15px !important;
+    padding-top: 45px !important;
+    padding-bottom: 20px !important;
+}
+
+#seccion-inicio .selector-bienestar {
+    margin-top: -20px !important;
+    margin-bottom: 10px !important;
+    padding-top: 50px !important;
+    padding-bottom: 18px !important;
+}
+
+#seccion-inicio .instruccion-bienestar {
+    margin-bottom: 16px !important;
+}
+
+#seccion-inicio .factores-bienestar {
+    margin-top: 12px !important;
+}
+
+#seccion-inicio .factores-grid {
+    margin-top: 12px !important;
+}
+
+#seccion-inicio .factor-card {
+    padding: 11px !important;
+}
+
+#seccion-inicio .modulo-microhabitos {
+    margin-top: -15px !important;
+}
+</style>
 
 <div class="factores-bienestar">
 
-    <h3>🌱 ¿Qué factores influyeron en tu bienestar hoy?</h3>
-
-    <p style="font-size: 14px; color: #718096;">
-        Selecciona los factores que quieras valorar.
-        Todos son opcionales.
-    </p>
-
-    <div class="factores-grid">
-
-        {% for factor in factores %}
-
-        <div class="factor-card">
-
-            <div class="factor-nombre">
-                {{ factor.nombre }}
-            </div>
-
-            <div class="factor-opciones">
-
-                {% for numero in range(1, 6) %}
-
-                <label>
-                    <input
-                        type="radio"
-                        name="factor_{{ factor.id }}"
-                        value="{{ numero }}"
-                    >
-                    <span>{{ numero }}</span>
-                </label>
-
-                {% endfor %}
-
-            </div>
-
-            <label class="factor-limpiar">
-                <input
-                    type="radio"
-                    name="factor_{{ factor.id }}"
-                    value=""
-                    checked
-                >
-                Sin respuesta
-            </label>
-
+    <div class="factores-encabezado">
+        <div>
+            <h3>🌱 Conozcamos un poco más de tu día</h3>
+            <p>Hay muchas cosas que pueden influir en cómo te sientes.</p>
         </div>
-
-        {% endfor %}
-
+        <span class="etiqueta-opcional">Opcional</span>
     </div>
 
-    <p style="font-size: 12px; color: #718096; margin-top: 14px;">
+    <div class="factores-contenido">
+        <h4>¿Qué aspectos influyeron en tu bienestar?</h4>
+        <p class="factores-instruccion">
+            Selecciona un aspecto para valorar cómo estuvo hoy.
+        </p>
+
+        <div class="factores-grid">
+
+            {% for factor in factores %}
+
+            {% set nombre = factor.nombre|lower %}
+
+            {% if 'energía' in nombre or 'energia' in nombre %}
+                {% set icono = '⚡' %}
+            {% elif 'estrés' in nombre or 'estres' in nombre %}
+                {% set icono = '🌧️' %}
+            {% elif 'relacion' in nombre %}
+                {% set icono = '💛' %}
+            {% elif 'trabajo' in nombre or 'carga' in nombre %}
+                {% set icono = '💼' %}
+            {% elif 'descanso' in nombre %}
+                {% set icono = '🌙' %}
+            {% elif 'ambiente' in nombre %}
+                {% set icono = '🏢' %}
+            {% elif 'personal' in nombre %}
+                {% set icono = '🏡' %}
+            {% elif 'económica' in nombre or 'economica' in nombre %}
+                {% set icono = '💰' %}
+            {% else %}
+                {% set icono = '🌱' %}
+            {% endif %}
+
+            <div class="factor-item" data-factor-item>
+
+                <button
+                    type="button"
+                    class="factor-selector"
+                    data-factor-toggle
+                    aria-expanded="false"
+                >
+                    <span class="factor-icono">{{ icono }}</span>
+                    <span class="factor-nombre">{{ factor.nombre }}</span>
+                    <span class="factor-indicador">+</span>
+                </button>
+
+                <div class="factor-control" hidden>
+
+                    <div class="factor-escala">
+                        <span>1</span>
+                        <span>2</span>
+                        <span>3</span>
+                        <span>4</span>
+                        <span>5</span>
+                    </div>
+
+                    <div class="factor-slider-contenedor">
+
+                        <span class="factor-icono-movil"
+                              data-factor-icono
+                              style="left: 50%;">
+                            {{ icono }}
+                        </span>
+
+                        <input
+                            type="range"
+                            class="factor-slider"
+                            name="factor_{{ factor.id }}"
+                            min="1"
+                            max="5"
+                            step="1"
+                            value="3"
+                            disabled
+                            data-factor-slider
+                        >
+
+                    </div>
+
+                    <div class="factor-valor">
+                        Valoración: <strong data-factor-valor>3</strong> de 5
+                    </div>
+
+                    <button
+                        type="button"
+                        class="factor-quitar"
+                        data-factor-quitar
+                    >
+                        Quitar valoración
+                    </button>
+
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+    </div>
+
+    <p class="factores-privacidad">
         🔒 Tus valoraciones son privadas y solo tú puedes consultarlas.
     </p>
 
 </div>
 
+<style>
+.factores-bienestar {
+    margin: 28px 0;
+    padding: 25px;
+    background: #ffffff;
+    border: 1px solid #e7edf4;
+    border-radius: 22px;
+    box-shadow: 0 5px 18px rgba(55, 75, 105, 0.04);
+}
+
+.factores-encabezado {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #edf0f5;
+}
+
+.factores-encabezado h3 {
+    margin: 0 0 6px;
+    color: #34445f;
+    font-size: 19px;
+}
+
+.factores-encabezado p,
+.factores-instruccion {
+    margin: 0;
+    color: #8491a7;
+    font-size: 13px;
+}
+
+.etiqueta-opcional {
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: #eaf4ff;
+    color: #4385c9;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.factores-contenido {
+    padding-top: 20px;
+}
+
+.factores-contenido h4 {
+    margin: 0 0 8px;
+    color: #34445f;
+    font-size: 16px;
+}
+
+.factores-instruccion {
+    margin-bottom: 18px;
+}
+
+.factores-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    align-items: start;
+}
+
+.factor-item {
+    align-self: start;
+    height: fit-content;
+}
+
+.factor-item {
+    min-width: 0;
+    border-radius: 15px;
+    background: #f7f9fc;
+    border: 1px solid #edf0f5;
+    overflow: hidden;
+    transition: background 0.2s ease;
+}
+
+.factor-selector {
+    width: 100%;
+    min-height: 86px;
+    padding: 13px 7px;
+    border: none;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    cursor: pointer;
+    color: #40516b;
+}
+
+.factor-icono {
+    font-size: 27px;
+    line-height: 1.2;
+}
+
+.factor-nombre {
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.factor-indicador {
+    display: none;
+}
+
+.factor-item.activo {
+    background: #f0f8ff;
+    border-color: #a8d9ed;
+}
+
+.factor-control {
+    padding: 8px 14px 14px;
+    background: #ffffff;
+    border-top: 1px solid #e9f0f5;
+}
+
+.factor-control[hidden] {
+    display: none !important;
+}
+
+.factor-escala {
+    display: flex;
+    justify-content: space-between;
+    color: #8491a7;
+    font-size: 11px;
+    padding: 0 4px;
+    margin-bottom: 12px;
+}
+
+.factor-slider-contenedor {
+    position: relative;
+    padding-top: 28px;
+}
+
+.factor-icono-movil {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    font-size: 25px;
+    line-height: 25px;
+    pointer-events: none;
+    transition: left 0.12s ease;
+}
+
+.factor-slider {
+    display: block;
+    width: 100%;
+    margin: 0;
+    height: 7px;
+    appearance: none;
+    -webkit-appearance: none;
+    border-radius: 10px;
+    background: linear-gradient(to right, #b8d9ed, #53b9d2);
+    cursor: pointer;
+}
+
+.factor-slider::-webkit-slider-thumb {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 3px solid #39a9c6;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+}
+
+.factor-slider::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 3px solid #39a9c6;
+}
+
+.factor-valor {
+    text-align: center;
+    margin-top: 12px;
+    color: #718096;
+    font-size: 12px;
+}
+
+.factor-valor strong {
+    color: #299bb9;
+    font-size: 15px;
+}
+
+.factor-quitar {
+    display: block;
+    margin: 10px auto 0;
+    border: none;
+    background: transparent;
+    color: #8491a7;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.factor-quitar:hover {
+    color: #d46b75;
+}
+
+.factores-privacidad {
+    margin: 18px 0 0;
+    color: #8491a7;
+    font-size: 12px;
+}
+
+@media (max-width: 800px) {
+    .factores-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 480px) {
+    .factores-bienestar {
+        padding: 17px;
+    }
+
+    .factores-encabezado h3 {
+        font-size: 16px;
+    }
+
+    .factor-selector {
+        min-height: 78px;
+    }
+}
+</style>
+
+<script>
+(function () {
+    const contenedores = document.querySelectorAll(
+        '.factores-bienestar'
+    );
+
+    contenedores.forEach(function (seccion) {
+
+        seccion.querySelectorAll('[data-factor-item]').forEach(
+            function (item) {
+
+                const boton = item.querySelector('[data-factor-toggle]');
+                const control = item.querySelector('.factor-control');
+                const slider = item.querySelector('[data-factor-slider]');
+                const icono = item.querySelector('[data-factor-icono]');
+                const valor = item.querySelector('[data-factor-valor]');
+                const quitar = item.querySelector('[data-factor-quitar]');
+
+                boton.addEventListener('click', function () {
+                    control.hidden = false;
+                    slider.disabled = false;
+                    item.classList.add('activo');
+                    boton.setAttribute('aria-expanded', 'true');
+                    actualizar();
+                });
+
+                function actualizar() {
+                    const numero = Number(slider.value);
+                    const porcentaje = ((numero - 1) / 4) * 100;
+
+                    icono.style.left = porcentaje + '%';
+                    valor.textContent = numero;
+                }
+
+                slider.addEventListener('input', actualizar);
+
+                quitar.addEventListener('click', function () {
+                    slider.disabled = true;
+                    control.hidden = true;
+                    slider.value = 3;
+                    item.classList.remove('activo');
+                    boton.setAttribute('aria-expanded', 'false');
+                    actualizar();
+                });
+
+            }
+        );
+    });
+})();
+</script>
+
+
                     <button type="submit" class="boton-principal">
                         Guardar mi registro
                     </button>
+                        </div>
+
+    <aside class="modulo-microhabitos">
+
+        <h3>🌱 Mis objetivos de hoy</h3>
+
+        {% if miniobjetivos %}
+
+<div class="miniobjetivos-progreso" id="progresoMiniobjetivosInicio">
+    <strong>Mi progreso</strong>
+    <p id="textoProgresoMiniobjetivosInicio">
+        {{ miniobjetivos|selectattr('completado')|list|length }}
+        de {{ miniobjetivos|length }} completados
+    </p>
+</div>
+
+<div class="miniobjetivos-lista" id="listaMiniobjetivosInicio">
+
+                {% for objetivo in miniobjetivos %}
+
+<div class="miniobjetivo-item {% if objetivo.completado %}completado{% endif %}"
+     data-miniobjetivo-id="{{ objetivo.id }}">
+                        <span>
+                            {% if objetivo.completado %}☑️{% else %}⬜{% endif %}
+                        </span>
+                        <span>{{ objetivo.texto }}</span>
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <p class="miniobjetivos-vacio">
+                Todavía no has elegido objetivos para hoy. 🌼
+            </p>
+
+        {% endif %}
+
+        <p class="miniobjetivos-enlace">
+            Administra tus objetivos en Microhábitos.
+        </p>
+
+    </aside>
+
+</div>
 
                 </form>
-
-                {% if mensaje %}
-                    <div class="mensaje">
-                        <strong>{{ mensaje }}</strong>
-                        <p>{{ consejo }}</p>
-                    </div>
-                {% endif %}
 
                 {% if alerta_preventiva %}
     <div class="mensaje" style="background: #eaf4ff; border-left: 5px solid #4388d6; padding: 18px; margin-top: 18px; border-radius: 12px;">
@@ -1571,12 +2960,11 @@ PAGINA = """
 
 </div>
 
-<div id="graficoFactorContenedor"
-     style="width: 100%; overflow-x: auto;">
+<div id="graficoFactorContenedor">
 
     <svg id="graficoFactor"
-         viewBox="0 0 700 300"
-         style="width: 100%; min-width: 500px; display: block;">
+         viewBox="0 0 700 260"
+         preserveAspectRatio="xMidYMid meet">
     </svg>
 
 </div>
@@ -1640,8 +3028,238 @@ PAGINA = """
 
         </section>
 
-    </main>
+                <!-- SECCIÓN MICROHÁBITOS -->
+<section id="seccion-microhabitos"
+         class="seccion {% if seccion_activa == 'microhabitos' %}activa{% endif %}">
 
+            <div class="encabezado">
+                <h1>🌱 Mis microhábitos</h1>
+                <p>Pequeñas acciones para cuidar de ti cada día.</p>
+            </div>
+
+            <div class="tarjeta">
+
+                <h2>✨ Ideas para comenzar</h2>
+
+                <p>Elige las acciones que quieras incorporar a tu día.</p>
+
+                <div class="miniobjetivos-sugerencias">
+
+                    {% for sugerencia in [
+                        "Tomar un vaso de agua 💧",
+                        "Caminar durante 5 minutos 🚶",
+                        "Hacer una pausa y respirar 🌿",
+                        "Escuchar una canción favorita 🎵",
+                        "Estirar el cuerpo durante 2 minutos 🧘",
+                        "Reconocer algo positivo de mi día 💙"
+                    ] %}
+
+                        <form method="POST" class="form-sugerencia-miniobjetivo">
+                            <input type="hidden" name="seccion_activa" value="microhabitos">
+                            <input type="hidden" name="accion" value="agregar_miniobjetivo">
+                            <input type="hidden" name="texto_miniobjetivo" value="{{ sugerencia }}">
+                            <input type="hidden" name="sugerido" value="1">
+
+                            <button type="submit" class="boton-miniobjetivo">
+                                + {{ sugerencia }}
+                            </button>
+                        </form>
+
+                    {% endfor %}
+
+                </div>
+
+                <hr>
+
+                <h2>✏️ Crear mi propio objetivo</h2>
+
+                <form method="POST" class="form-miniobjetivo-personal">
+                    <input type="hidden" name="seccion_activa" value="microhabitos">
+                    <input type="hidden" name="accion" value="agregar_miniobjetivo">
+                    <input type="hidden" name="sugerido" value="0">
+
+                    <input
+                        type="text"
+                        name="texto_miniobjetivo"
+                        maxlength="160"
+                        placeholder="Escribe una pequeña meta..."
+                        required
+                    >
+
+                    <button type="submit">Agregar objetivo</button>
+                </form>
+
+                <hr>
+
+                <h2>🌼 Mis objetivos de hoy</h2>
+
+<div class="miniobjetivos-progreso" id="miniobjetivosProgreso">
+    <strong>Tu progreso diario</strong>
+    <p id="textoProgresoMiniobjetivos">
+        {{ miniobjetivos|selectattr('completado')|list|length }}
+        de {{ miniobjetivos|length }} objetivos completados
+    </p>
+</div>
+
+                {% if miniobjetivos %}
+
+                <div id="listaMiniobjetivos">
+{% for objetivo in miniobjetivos %}
+
+    <div class="miniobjetivo-fila">
+
+        <form method="POST" class="form-miniobjetivo">
+            <input type="hidden" name="seccion_activa" value="microhabitos">
+            <input type="hidden" name="accion" value="alternar_miniobjetivo">
+            <input type="hidden" name="miniobjetivo_id" value="{{ objetivo.id }}">
+
+            <button type="submit"
+                class="miniobjetivo-item {% if objetivo.completado %}completado{% endif %}">
+                <span>
+                    {% if objetivo.completado %}☑️{% else %}⬜{% endif %}
+                </span>
+                <span>{{ objetivo.texto }}</span>
+            </button>
+        </form>
+
+        <form method="POST" class="form-eliminar-miniobjetivo">
+            <input type="hidden" name="seccion_activa" value="microhabitos">
+            <input type="hidden" name="accion" value="eliminar_miniobjetivo">
+            <input type="hidden" name="miniobjetivo_id" value="{{ objetivo.id }}">
+
+            <button type="submit" title="Eliminar objetivo" aria-label="Eliminar objetivo">
+                🗑️
+            </button>
+        </form>
+
+    </div>
+
+{% endfor %}
+</div>
+
+                    </div>
+
+                {% else %}
+
+                    <p class="miniobjetivos-vacio">
+                        Todavía no tienes objetivos. ¡Elige uno para comenzar! 🌱
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+        </section>
+
+        <!-- SECCIÓN CENTRO DE AYUDA -->
+        <section id="seccion-ayuda" class="seccion">
+
+            <div class="encabezado">
+                <h1>❓ Centro de ayuda</h1>
+                <p>Aprende a utilizar Bimo y descubre cómo aprovechar sus herramientas.</p>
+            </div>
+
+            <div class="tarjeta">
+                <h2>💙 ¡Bienvenido al centro de ayuda!</h2>
+                <p>
+                    Bimo es un espacio de acompañamiento para que puedas
+                    registrar tu bienestar, reconocer tus emociones y
+                    realizar pequeñas acciones de autocuidado.
+                </p>
+            </div>
+
+            <div class="tarjeta">
+                <h2>📝 1. ¿Cómo registrar mi bienestar?</h2>
+                <ol>
+                    <li>Ingresa a la sección <strong>Inicio</strong>.</li>
+                    <li>Selecciona la carita que representa cómo te sientes hoy.</li>
+                    <li>Elige la emoción que mejor describa tu estado.</li>
+                    <li>Si lo deseas, selecciona los factores que influyeron en tu bienestar.</li>
+                    <li>Presiona <strong>Guardar mi registro</strong>.</li>
+                </ol>
+                <p class="nota">Tu registro permite llevar un seguimiento personal de tu bienestar.</p>
+            </div>
+
+            <div class="tarjeta">
+                <h2>📊 2. ¿Cómo revisar mi evolución?</h2>
+                <p>
+                    En <strong>Mi evolución</strong> puedes consultar tus gráficos
+                    personales de bienestar y factores, para observar cómo
+                    han cambiado tus registros a lo largo del tiempo.
+                </p>
+                <p>
+                    También puedes revisar tus registros anteriores en el historial.
+                </p>
+            </div>
+
+            <div class="tarjeta">
+                <h2>🌱 3. ¿Cómo utilizar los microhábitos?</h2>
+                <ol>
+                    <li>Ingresa a <strong>Microhábitos</strong>.</li>
+                    <li>Elige una de las actividades sugeridas por Bimo o escribe un objetivo propio.</li>
+                    <li>Marca el objetivo cuando lo hayas completado.</li>
+                    <li>Revisa tu progreso diario.</li>
+                </ol>
+                <p>
+                    Recuerda que son pequeñas acciones de autocuidado.
+                    No necesitas cumplirlas todas: avanza a tu propio ritmo.
+                </p>
+            </div>
+
+            <div class="tarjeta">
+                <h2>🔒 4. ¿Mi información es privada?</h2>
+                <p>
+                    Tus registros personales de bienestar y tus miniobjetivos
+                    son privados. Otros trabajadores no pueden consultar
+                    tu información individual.
+                </p>
+                <p>
+                    Los indicadores organizacionales se presentan de manera
+                    agregada y consideran un mínimo de cinco participantes
+                    para proteger la privacidad.
+                </p>
+            </div>
+
+            <div class="tarjeta">
+                <h2>🔐 5. ¿Cómo puedo cambiar mi contraseña?</h2>
+                <p>
+                    En el menú lateral selecciona <strong>Cambiar contraseña</strong>.
+                    Ingresa tu contraseña actual y luego escribe y confirma
+                    tu nueva contraseña.
+                </p>
+                <p>
+                    Recuerda que debe tener al menos 10 caracteres.
+                </p>
+            </div>
+
+            <div class="tarjeta">
+                <h2>🤖 6. ¿Para qué sirve Bimo?</h2>
+                <p>
+                    Bimo es tu compañero virtual de bienestar emocional.
+                    Puedes interactuar con él para conversar sobre cómo te
+                    sientes, recibir sugerencias de relajación y encontrar
+                    pequeñas ideas para cuidar de ti.
+                </p>
+                <p>
+                    Bimo ofrece orientación y acompañamiento, pero no
+                    reemplaza la atención de un profesional de salud mental.
+                </p>
+            </div>
+
+            <div class="tarjeta">
+                <h2>💬 ¿Necesitas más ayuda?</h2>
+                <p>
+                    Si tienes problemas para ingresar o utilizar alguna
+                    funcionalidad, comunícate con la persona encargada
+                    de administrar Bimo en tu organización.
+                </p>
+                <p style="text-align: center; color: #299bb8; font-weight: bold;">
+                    ¡Gracias por ser parte de Bimo! 💙
+                </p>
+            </div>
+
+        </section>
+    </main>
 
     
     <!-- MASCOTA VIRTUAL BIM0 -->
@@ -1665,7 +3283,14 @@ PAGINA = """
     </div>
 
 </div>
-        <span class="bimo-etiqueta">¡Hola! Soy Bimo</span>
+<span class="bimo-etiqueta mensaje-temporal" id="etiquetaBimo">
+    {% if mensaje %}
+        <strong>{{ mensaje }}</strong>
+        <span>{{ consejo }}</span>
+    {% else %}
+        ¡Hola! Soy Bimo
+    {% endif %}
+</span>
 
     </button>
 
@@ -1764,15 +3389,13 @@ PAGINA = """
 function cambiarExpresionBimo(imagen) {
     const ruta = "/static/img/bimo/" + imagen;
 
-    // Cambia la expresión del espacio personal y del chat,
-    // pero no modifica la mascota flotante.
-    ["bimoInicio", "bimoChat"].forEach(function(id) {
-        const personaje = document.getElementById(id);
+    // Las expresiones solo cambian en el chat.
+    // BimoInicio conserva siempre su imagen asomándose.
+    const personaje = document.getElementById("bimoChat");
 
-        if (personaje) {
-            personaje.src = ruta;
-        }
-    });
+    if (personaje) {
+        personaje.src = ruta;
+    }
 }
 
 function actualizarBimoRegistro(emocion) {
@@ -3065,6 +4688,7 @@ function mostrarPestanaEvolucion(nombre, boton) {
 }
 // Dibujar gráfico de evolución de factores
 // Gráfico comparativo de evolución de factores
+// Dibujar gráfico de evolución de factores
 function dibujarGraficoFactor() {
 
     const grafico = document.getElementById("graficoFactor");
@@ -3079,7 +4703,7 @@ function dibujarGraficoFactor() {
 
     if (seleccionados.length === 0) {
         grafico.innerHTML = `
-            <text x="350" y="150"
+            <text x="350" y="130"
                   text-anchor="middle"
                   fill="#718096"
                   font-size="15">
@@ -3088,30 +4712,32 @@ function dibujarGraficoFactor() {
         return;
     }
 
-const coloresFactores = {
-    "Energía": "#6387e8",
-    "Estrés": "#28a879",
-    "Relaciones": "#ed9b42",
-    "Carga de trabajo": "#a477d5",
-    "Descanso": "#e16b91",
-    "Ambiente laboral": "#35a6b8",
-    "Situación personal": "#8996a8",
-    "Situación económica": "#c0a13d"
-};
-// Aplicar a cada tarjeta el color de su factor
-document.querySelectorAll(".opcion-factor").forEach(opcion => {
-    const nombreFactor = opcion.querySelector("input").value;
-    const color = coloresFactores[nombreFactor] || "#6387e8";
+    const coloresFactores = {
+        "Energía": "#6387e8",
+        "Estrés": "#28a879",
+        "Relaciones": "#ed9b42",
+        "Carga de trabajo": "#a477d5",
+        "Descanso": "#e16b91",
+        "Ambiente laboral": "#35a6b8",
+        "Situación personal": "#8996a8",
+        "Situación económica": "#c0a13d"
+    };
 
-    opcion.style.setProperty("--color-factor", color);
-});
+    // Aplicar color a cada tarjeta de factor
+    document.querySelectorAll(".opcion-factor").forEach(opcion => {
+        const nombreFactor = opcion.querySelector("input").value;
+        const color = coloresFactores[nombreFactor] || "#6387e8";
 
+        opcion.style.setProperty("--color-factor", color);
+    });
+
+    // Dimensiones del gráfico
     const ancho = 700;
-    const alto = 300;
+    const alto = 260;
     const izquierda = 65;
     const derecha = 25;
-    const arriba = 30;
-    const abajo = 55;
+    const arriba = 25;
+    const abajo = 40;
 
     const anchoUtil = ancho - izquierda - derecha;
     const altoUtil = alto - arriba - abajo;
@@ -3157,7 +4783,7 @@ document.querySelectorAll(".opcion-factor").forEach(opcion => {
         const x = obtenerX(indice);
 
         grafico.innerHTML += `
-            <text x="${x}" y="${alto - 20}"
+            <text x="${x}" y="${alto - 15}"
                   text-anchor="middle"
                   fill="#718096"
                   font-size="10">
@@ -3166,9 +4792,9 @@ document.querySelectorAll(".opcion-factor").forEach(opcion => {
     });
 
     // Dibujar una línea por cada factor seleccionado
-    seleccionados.forEach((factor, indiceFactor) => {
+    seleccionados.forEach(factor => {
 
-const color = coloresFactores[factor] || "#6387e8";
+        const color = coloresFactores[factor] || "#6387e8";
 
         const datos = registrosFactoresGrafico.filter(
             registro => registro.factor === factor
@@ -3184,7 +4810,6 @@ const color = coloresFactores[factor] || "#6387e8";
                 puntuacion: dato.puntuacion,
                 fecha: dato.fecha
             };
-
         });
 
         // Unir los puntos disponibles del factor
@@ -3227,29 +4852,294 @@ const color = coloresFactores[factor] || "#6387e8";
                     ${punto.puntuacion}
                 </text>`;
         });
-
-        // Nombre y color del factor en la leyenda
-        const leyendaY = 18 + indiceFactor * 18;
-
-        grafico.innerHTML += `
-            <rect x="480" y="${leyendaY - 9}"
-                  width="10" height="10"
-                  rx="3"
-                  fill="${color}"/>
-
-            <text x="495" y="${leyendaY}"
-                  fill="#53617a"
-                  font-size="11">
-                ${factor}
-            </text>`;
     });
 
+    // Crear leyenda fuera del gráfico
+    const elementosLeyenda = seleccionados.map(factor => {
+
+        const color = coloresFactores[factor] || "#6387e8";
+
+        return `
+            <div class="item-leyenda-factor">
+                <span class="color-leyenda-factor"
+                      style="background:${color};">
+                </span>
+                <span>${factor}</span>
+            </div>`;
+    }).join("");
+
     detalle.innerHTML = `
+        <div class="leyenda-factores">
+            ${elementosLeyenda}
+        </div>
+
         <p class="nota">
             Comparación de ${seleccionados.length} factor(es).
             Escala de valoración de 1 a 5.
             Solo se muestran las fechas con valoraciones registradas.
         </p>`;
+}
+// Gestionar miniobjetivos sin recargar la página
+document.addEventListener("submit", async function(event) {
+
+    const formulario = event.target;
+
+    const esCompletar = formulario.matches(".form-miniobjetivo");
+    const esEliminar = formulario.matches(".form-eliminar-miniobjetivo");
+    const esSugerencia = formulario.matches(".form-sugerencia-miniobjetivo");
+
+    if (!esCompletar && !esEliminar && !esSugerencia) {
+        return;
+    }
+
+    event.preventDefault();
+
+    const fila = formulario.closest(".miniobjetivo-fila");
+
+    try {
+        const respuesta = await fetch(window.location.href, {
+            method: "POST",
+            body: new FormData(formulario),
+            headers: {
+                "X-Requested-With": "XMLHttpRequest"
+            }
+        });
+
+        const resultado = await respuesta.json();
+
+        if (!respuesta.ok || !resultado.ok) {
+            alert(resultado.mensaje || "No se pudo actualizar el objetivo.");
+            return;
+        }
+
+        const lista = document.getElementById("listaMiniobjetivos");
+
+        // AGREGAR UNA SUGERENCIA
+        if (esSugerencia) {
+
+            let listaActual = lista;
+
+            if (!listaActual) {
+                listaActual = document.createElement("div");
+                listaActual.id = "listaMiniobjetivos";
+
+                const mensajeVacio = document.querySelector(".miniobjetivos-vacio");
+
+                if (mensajeVacio) {
+                    mensajeVacio.replaceWith(listaActual);
+                }
+            }
+
+            const nuevaFila = document.createElement("div");
+            nuevaFila.className = "miniobjetivo-fila";
+
+            const formularioCompletar = document.createElement("form");
+            formularioCompletar.method = "POST";
+            formularioCompletar.className = "form-miniobjetivo";
+
+            const campos = {
+                seccion_activa: "microhabitos",
+                accion: "alternar_miniobjetivo",
+                miniobjetivo_id: resultado.id
+            };
+
+            Object.entries(campos).forEach(([nombre, valor]) => {
+                const input = document.createElement("input");
+                input.type = "hidden";
+                input.name = nombre;
+                input.value = valor;
+                formularioCompletar.appendChild(input);
+            });
+
+            const botonCompletar = document.createElement("button");
+            botonCompletar.type = "submit";
+            botonCompletar.className = "miniobjetivo-item";
+            botonCompletar.innerHTML = "<span>⬜</span>";
+
+            const textoObjetivo = document.createElement("span");
+            textoObjetivo.textContent = resultado.texto;
+
+            botonCompletar.appendChild(textoObjetivo);
+            formularioCompletar.appendChild(botonCompletar);
+
+            const formularioEliminar = document.createElement("form");
+            formularioEliminar.method = "POST";
+            formularioEliminar.className = "form-eliminar-miniobjetivo";
+
+            const camposEliminar = {
+                seccion_activa: "microhabitos",
+                accion: "eliminar_miniobjetivo",
+                miniobjetivo_id: resultado.id
+            };
+
+            Object.entries(camposEliminar).forEach(([nombre, valor]) => {
+                const input = document.createElement("input");
+                input.type = "hidden";
+                input.name = nombre;
+                input.value = valor;
+                formularioEliminar.appendChild(input);
+            });
+
+            const botonEliminar = document.createElement("button");
+            botonEliminar.type = "submit";
+            botonEliminar.title = "Eliminar objetivo";
+            botonEliminar.setAttribute("aria-label", "Eliminar objetivo");
+            botonEliminar.textContent = "🗑️";
+
+            formularioEliminar.appendChild(botonEliminar);
+
+            nuevaFila.appendChild(formularioCompletar);
+            nuevaFila.appendChild(formularioEliminar);
+            listaActual.appendChild(nuevaFila);
+        }
+
+        // COMPLETAR O DESMARCAR
+        else if (esCompletar) {
+
+            const completado = resultado.completado;
+            const elemento = formulario.querySelector(".miniobjetivo-item");
+            const icono = elemento.querySelector("span");
+
+            elemento.classList.toggle("completado", completado);
+            icono.textContent = completado ? "☑️" : "⬜";
+        }
+
+        // ELIMINAR
+        else if (esEliminar) {
+            fila.remove();
+        }
+
+        // ACTUALIZAR PROGRESO
+        const listaActual = document.getElementById("listaMiniobjetivos");
+
+        const filas = listaActual
+            ? listaActual.querySelectorAll(".miniobjetivo-fila")
+            : [];
+
+        const completados = document.querySelectorAll(
+            "#listaMiniobjetivos .miniobjetivo-item.completado"
+        ).length;
+
+        const textoProgreso = document.getElementById(
+            "textoProgresoMiniobjetivos"
+        );
+
+        if (textoProgreso) {
+            textoProgreso.textContent =
+                `${completados} de ${filas.length} objetivos completados`;
+        }
+
+        if (filas.length === 0 && listaActual) {
+            listaActual.innerHTML = `
+                <p class="miniobjetivos-vacio">
+                    Todavía no tienes objetivos. ¡Elige uno para comenzar! 🌱
+                </p>
+            `;
+            listaActual.id = "";
+        }
+
+        // SINCRONIZAR LOS OBJETIVOS CON LA PANTALLA DE INICIO
+const listaInicio = document.getElementById("listaMiniobjetivosInicio");
+const moduloInicio = document.querySelector(".modulo-microhabitos");
+
+const idObjetivo = esSugerencia
+    ? resultado.id
+    : formulario.querySelector('[name="miniobjetivo_id"]').value;
+
+let objetivoInicio = document.querySelector(
+    `[data-miniobjetivo-id="${idObjetivo}"]`
+);
+
+// AGREGAR OBJETIVO EN INICIO
+if (esSugerencia && moduloInicio) {
+
+    let listaDestino = document.getElementById("listaMiniobjetivosInicio");
+
+    if (!listaDestino) {
+        listaDestino = document.createElement("div");
+        listaDestino.className = "miniobjetivos-lista";
+        listaDestino.id = "listaMiniobjetivosInicio";
+
+        const mensajeVacio = moduloInicio.querySelector(".miniobjetivos-vacio");
+
+        if (mensajeVacio) {
+            mensajeVacio.replaceWith(listaDestino);
+        } else {
+            moduloInicio.appendChild(listaDestino);
+        }
+    }
+
+    const nuevo = document.createElement("div");
+    nuevo.className = "miniobjetivo-item";
+    nuevo.dataset.miniobjetivoId = resultado.id;
+
+    const icono = document.createElement("span");
+    icono.textContent = "⬜";
+
+    const texto = document.createElement("span");
+    texto.textContent = resultado.texto;
+
+    nuevo.appendChild(icono);
+    nuevo.appendChild(texto);
+    listaDestino.appendChild(nuevo);
+}
+
+// ACTUALIZAR ESTADO EN INICIO
+else if (esCompletar && objetivoInicio) {
+
+    const completado = resultado.completado;
+
+    objetivoInicio.classList.toggle("completado", completado);
+    objetivoInicio.querySelector("span").textContent =
+        completado ? "☑️" : "⬜";
+}
+
+// ELIMINAR OBJETIVO EN INICIO
+else if (esEliminar && objetivoInicio) {
+    objetivoInicio.remove();
+}
+
+// ACTUALIZAR PROGRESO EN INICIO
+const listaInicioActual = document.getElementById("listaMiniobjetivosInicio");
+
+const totalInicio = listaInicioActual
+    ? listaInicioActual.querySelectorAll(".miniobjetivo-item").length
+    : 0;
+
+const completadosInicio = listaInicioActual
+    ? listaInicioActual.querySelectorAll(".miniobjetivo-item.completado").length
+    : 0;
+
+const progresoInicio = document.getElementById(
+    "textoProgresoMiniobjetivosInicio"
+);
+
+if (progresoInicio) {
+    progresoInicio.textContent =
+        `${completadosInicio} de ${totalInicio} completados`;
+}
+
+// MOSTRAR MENSAJE SI NO QUEDAN OBJETIVOS
+if (totalInicio === 0 && listaInicioActual) {
+
+    const vacio = document.createElement("p");
+    vacio.className = "miniobjetivos-vacio";
+    vacio.textContent = "Todavía no has elegido objetivos para hoy. 🌼";
+
+    listaInicioActual.replaceWith(vacio);
+}
+    } catch (error) {
+        console.error("Error en miniobjetivos:", error);
+        alert("Ocurrió un problema al actualizar tus objetivos.");
+    }
+});
+// Ocultar el mensaje de confirmación de Bimo después de 7 segundos
+const etiquetaBimo = document.getElementById("etiquetaBimo");
+
+if (etiquetaBimo && etiquetaBimo.classList.contains("mensaje-temporal")) {
+    setTimeout(() => {
+        etiquetaBimo.style.display = "none";
+    }, 7000);
 }
     </script>
 
@@ -3414,7 +5304,13 @@ def cambiar_contrasena():
                 <button type="submit">Actualizar contraseña</button>
             </form>
 
-            <p><a href="{{ url_for('inicio') }}">Volver a Bimo</a></p>
+{% if current_user.rol == "organizacional" %}
+    <p><a href="{{ url_for('panel_organizacional') }}">Volver a Bimo</a></p>
+{% elif current_user.rol == "administrador" %}
+    <p><a href="{{ url_for('panel_admin') }}">Volver a Bimo</a></p>
+{% else %}
+    <p><a href="{{ url_for('inicio') }}">Volver a Bimo</a></p>
+{% endif %}
         </div>
     </body>
     </html>
@@ -3510,7 +5406,33 @@ def panel_admin():
         mensaje=mensaje
     )
 
+@app.route("/organizacional/solicitud", methods=["POST"])
+@login_required
+def enviar_solicitud_organizacional():
+    if current_user.rol != "organizacional":
+        return "No tienes permisos para realizar esta acción.", 403
 
+    tipo = request.form.get("tipo", "").strip()
+    asunto = request.form.get("asunto", "").strip()
+    mensaje = request.form.get("mensaje", "").strip()
+
+    if tipo not in ["consulta", "problema", "sugerencia"]:
+        return "Tipo de solicitud no válido.", 400
+
+    if not asunto or not mensaje:
+        return "Debes completar todos los campos.", 400
+
+    solicitud = SolicitudOrganizacional(
+        tipo=tipo,
+        asunto=asunto,
+        mensaje=mensaje,
+        usuario_id=current_user.id
+    )
+
+    db.session.add(solicitud)
+    db.session.commit()
+
+    return redirect(url_for("panel_organizacional"))
 @app.route("/organizacional")
 @login_required
 def panel_organizacional():
@@ -3531,6 +5453,11 @@ def panel_organizacional():
         Usuario.organizacion_id == organizacion.id,
         Usuario.rol == "trabajador"
     ).scalar()
+
+    total_trabajadores = Usuario.query.filter_by(
+        organizacion_id=organizacion.id,
+        rol="trabajador"
+    ).count()
 
     mostrar_indicadores = participantes >= 5
     registros = RegistroBienestar.query.join(
@@ -3623,6 +5550,130 @@ def panel_organizacional():
                     "periodo": f"{meses[mes - 1]} {anio}",
                     "promedio": round(sum(promedios) / len(promedios), 2)
                 })
+
+
+
+    # Interpretación organizacional de Bimo
+    bimo_bienestar = (
+        "Todavía no contamos con suficientes participantes "
+        "para interpretar el bienestar organizacional."
+    )
+    bimo_tendencia = (
+        "Aún no hay suficientes períodos comparables "
+        "para identificar una evolución."
+    )
+    bimo_participacion = "Información de participación no disponible."
+    bimo_recomendacion = (
+        "Cuando existan suficientes datos, podré entregar "
+        "orientaciones generales para la organización."
+    )
+    bimo_estado = "informacion_insuficiente"
+
+    # 1. Interpretación del bienestar
+    if mostrar_indicadores and registros:
+        porcentaje_bajo = (
+            (distribucion.get(1, 0) + distribucion.get(2, 0))
+            / total_registros
+        )
+
+        if promedio_bienestar < 2.5 or porcentaje_bajo >= 0.50:
+            bimo_estado = "atencion"
+            bimo_bienestar = (
+                "Los indicadores muestran aspectos del bienestar "
+                "organizacional que requieren atención."
+            )
+            bimo_recomendacion = (
+                "Promover espacios de escucha y revisar las "
+                "condiciones laborales para identificar "
+                "oportunidades de mejora."
+            )
+
+        elif promedio_bienestar < 3.5:
+            bimo_estado = "seguimiento"
+            bimo_bienestar = (
+                "Los resultados reflejan un nivel intermedio "
+                "de bienestar organizacional."
+            )
+            bimo_recomendacion = (
+                "Fortalecer la comunicación interna y los "
+                "espacios de participación del equipo."
+            )
+
+        else:
+            bimo_estado = "favorable"
+            bimo_bienestar = (
+                "Los indicadores reflejan un escenario favorable "
+                "en el bienestar general de la organización."
+            )
+            bimo_recomendacion = (
+                "Mantener las prácticas positivas y continuar "
+                "promoviendo ambientes laborales saludables."
+            )
+
+    # 2. Interpretación de la tendencia
+    datos_tendencia = []
+
+    if len(tendencia_semanal) >= 2:
+        datos_tendencia = tendencia_semanal
+        nombre_periodo = "semanas"
+    elif len(tendencia_mensual) >= 2:
+        datos_tendencia = tendencia_mensual
+        nombre_periodo = "meses"
+
+    if mostrar_indicadores and datos_tendencia:
+        promedio_anterior = datos_tendencia[-2]["promedio"]
+        promedio_actual = datos_tendencia[-1]["promedio"]
+        diferencia = round(promedio_actual - promedio_anterior, 2)
+
+        if diferencia >= 0.2:
+            bimo_tendencia = (
+                f"Se observa una mejora del bienestar durante "
+                f"los últimos {nombre_periodo}."
+            )
+        elif diferencia <= -0.2:
+            bimo_tendencia = (
+                f"Se observa una disminución del bienestar "
+                f"durante los últimos {nombre_periodo}."
+            )
+        else:
+            bimo_tendencia = (
+                f"El bienestar se mantiene relativamente estable "
+                f"durante los últimos {nombre_periodo}."
+            )
+
+    elif mostrar_indicadores:
+        bimo_tendencia = (
+            "Todavía no hay suficientes períodos comparables "
+            "para identificar una evolución temporal."
+        )
+
+    # 3. Interpretación de la participación
+    if mostrar_indicadores and total_trabajadores > 0:
+        porcentaje_participacion = round(
+            (participantes / total_trabajadores) * 100, 1
+        )
+
+        bimo_participacion = (
+            f"Han participado {participantes} de "
+            f"{total_trabajadores} trabajadores "
+            f"({porcentaje_participacion}%)."
+        )
+
+        if participantes == total_trabajadores:
+            recomendacion_participacion = (
+                "Mantener la participación alcanzada "
+                "y continuar promoviendo el registro de bienestar."
+            )
+        else:
+            recomendacion_participacion = (
+                "Continuar promoviendo la participación "
+                "de los trabajadores en el registro de bienestar."
+            )
+
+        # La participación complementa la recomendación principal
+        if porcentaje_participacion < 70:
+            bimo_recomendacion = recomendacion_participacion
+
 
     return render_template_string("""
     <!DOCTYPE html>
@@ -3856,6 +5907,176 @@ a:hover {
     }
 }
 
+/* ===== REDISEÑO VISUAL PANEL ORGANIZACIONAL BIMО ===== */
+
+body {
+    background: linear-gradient(135deg, #eef4ff 0%, #f7f9ff 55%, #eaf7fb 100%);
+    color: #334765;
+}
+
+.contenedor {
+    max-width: 1420px;
+    margin: 35px auto;
+    padding: 38px;
+    border: 1px solid #e6edf8;
+    border-radius: 26px;
+    box-shadow: 0 15px 45px rgba(47, 77, 125, 0.09);
+}
+
+/* Encabezado */
+.contenedor > h1 {
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.7px;
+    margin-bottom: 8px;
+    color: #29466f;
+}
+
+.contenedor > p:first-of-type {
+    color: #71829b;
+    font-size: 15px;
+    margin-bottom: 25px;
+}
+
+/* Presentación de la organización */
+.contenedor > .tarjeta:first-of-type {
+    background: linear-gradient(115deg, #e8f3ff, #f0edff 65%, #e8faff);
+    border: 1px solid #dce9fa;
+    border-radius: 22px;
+    padding: 30px;
+    position: relative;
+    overflow: hidden;
+}
+
+.contenedor > .tarjeta:first-of-type h2 {
+    font-size: 25px;
+    margin-bottom: 8px;
+    color: #31558b;
+}
+
+.contenedor > .tarjeta:first-of-type p {
+    color: #607590;
+}
+
+/* Títulos de secciones */
+.contenedor > h2 {
+    font-size: 23px;
+    margin-top: 30px;
+    margin-bottom: 8px;
+}
+
+/* Indicadores */
+.resumen-indicadores {
+    gap: 22px;
+    margin: 28px 0;
+}
+
+.tarjeta-indicador {
+    background: #ffffff;
+    border: 1px solid #e5ecf7;
+    border-radius: 21px;
+    padding: 28px 18px;
+    box-shadow: 0 8px 22px rgba(55, 83, 130, 0.07);
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.tarjeta-indicador:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 13px 28px rgba(55, 83, 130, 0.12);
+}
+
+.tarjeta-indicador .icono {
+    font-size: 34px;
+}
+
+.tarjeta-indicador .valor {
+    font-size: 35px;
+    font-weight: 800;
+    color: #4774d5;
+}
+
+.tarjeta-indicador .descripcion {
+    font-size: 14px;
+    color: #71829b;
+}
+
+/* Pestañas */
+.barra-pestanas {
+    margin-top: 35px;
+    border-bottom: 2px solid #e5ecf7;
+}
+
+.boton-pestana {
+    padding: 14px 24px;
+    border-radius: 13px 13px 0 0;
+    transition: background .2s ease;
+}
+
+.boton-pestana:not(.activa):hover {
+    background: #e8efff;
+}
+
+/* Paneles de gráficos */
+.grafico-puntuaciones {
+    background: #ffffff;
+    border: 1px solid #e4ebf5;
+    border-radius: 22px;
+    padding: 30px;
+    margin-top: 24px;
+    box-shadow: 0 8px 25px rgba(55, 83, 130, 0.055);
+}
+
+.grafico-puntuaciones h3 {
+    font-size: 21px;
+    color: #31558b;
+}
+
+.grafico-puntuaciones > p {
+    color: #71829b;
+}
+
+/* Barras de distribución */
+.lista-puntuaciones {
+    gap: 24px;
+}
+
+.puntuacion-fondo {
+    height: 14px;
+    background: #edf2fa;
+}
+
+.puntuacion-relleno {
+    background: linear-gradient(90deg, #82b9f5, #527bea);
+}
+
+/* Aviso de privacidad */
+.nota-privacidad {
+    background: #eff6ff;
+    border: 1px solid #e0ebfb;
+    border-radius: 13px;
+    padding: 15px 18px;
+}
+
+/* Adaptación a pantallas pequeñas */
+@media (max-width: 750px) {
+    .contenedor {
+        margin: 12px;
+        padding: 22px 16px;
+    }
+
+    .contenedor > h1 {
+        font-size: 26px;
+    }
+
+    .resumen-indicadores {
+        grid-template-columns: 1fr;
+    }
+
+    .grafico-puntuaciones {
+        padding: 20px 15px;
+    }
+}
+
         </style>
     </head>
     <body>
@@ -3869,8 +6090,11 @@ a:hover {
             </div>
 
 
-{% if mostrar_indicadores %}
+<div class="zona-dashboard">
+    <div class="contenido-dashboard">
 
+
+{% if mostrar_indicadores %}
     <h2>📊 Indicadores generales de bienestar</h2>
     <p>Una mirada general al bienestar de los trabajadores participantes.</p>
 
@@ -3907,6 +6131,15 @@ a:hover {
         <button type="button" class="boton-pestana"
                 onclick="mostrarPestana('tendencia', this)">
             📈 Tendencia
+        </button>
+                <button type="button" class="boton-pestana"
+                onclick="mostrarPestana('ayuda', this)">
+            💬 Ayuda y sugerencias
+        </button>
+
+        <button type="button" class="boton-pestana"
+                onclick="mostrarPestana('cuenta', this)">
+            👤 Mi cuenta
         </button>
     </div>
 
@@ -4016,7 +6249,87 @@ a:hover {
 
 </div>
 
+<div id="pestana-ayuda" class="contenido-pestana">
+    <div class="grafico-puntuaciones">
+        <h3>💬 Ayuda y sugerencias</h3>
+        <p>
+            ¿Tienes alguna consulta, problema o sugerencia sobre Bimo?
+            Estamos aquí para ayudarte.
+        </p>
 
+        <h4>Preguntas frecuentes</h4>
+
+        <div class="tarjeta">
+            <strong>🔒 ¿Por qué no puedo ver los indicadores?</strong>
+            <p>
+                Para proteger la privacidad de los trabajadores,
+                se necesitan al menos cinco participantes.
+            </p>
+        </div>
+
+        <div class="tarjeta">
+            <strong>📊 ¿Los datos muestran información individual?</strong>
+            <p>
+                No. Los indicadores se presentan de forma agregada,
+                sin exponer los registros personales.
+            </p>
+        </div>
+
+        <div class="tarjeta">
+            <strong>👥 ¿Cómo puedo incorporar trabajadores?</strong>
+            <p>
+                Los trabajadores deben ser registrados o invitados
+                a través de la administración de la organización.
+            </p>
+        </div>
+
+        <h4>Enviar una consulta o sugerencia</h4>
+
+        <form method="POST"
+              action="{{ url_for('enviar_solicitud_organizacional') }}">
+
+            <label>Tipo de solicitud</label>
+            <select name="tipo" required>
+                <option value="consulta">Consulta</option>
+                <option value="problema">Reportar un problema</option>
+                <option value="sugerencia">Sugerencia</option>
+            </select>
+
+            <label>Asunto</label>
+            <input type="text" name="asunto"
+                   maxlength="120" required
+                   placeholder="Escribe el asunto">
+
+            <label>Mensaje</label>
+            <textarea name="mensaje" rows="5" required
+                      placeholder="Describe tu consulta o sugerencia..."></textarea>
+
+            <button type="submit" class="boton-principal">
+                Enviar solicitud
+            </button>
+        </form>
+    </div>
+</div>
+<div id="pestana-cuenta" class="contenido-pestana">
+    <div class="grafico-puntuaciones">
+        <h3>👤 Mi cuenta</h3>
+        <p>Información de tu cuenta organizacional en Bimo.</p>
+
+        <div class="tarjeta">
+            <p><strong>Nombre:</strong> {{ usuario.nombre }}</p>
+            <p><strong>Correo electrónico:</strong> {{ usuario.correo }}</p>
+            <p><strong>Organización:</strong> {{ organizacion.nombre }}</p>
+        </div>
+
+        <h4>Seguridad</h4>
+        <p>Protege tu cuenta manteniendo una contraseña segura.</p>
+
+        <a href="{{ url_for('cambiar_contrasena') }}"
+           class="boton-principal">
+            🔒 Cambiar contraseña
+        </a>
+    </div>
+</div>
 {% else %}
 
     <div class="tarjeta">
@@ -4029,11 +6342,58 @@ a:hover {
     </div>
 
 {% endif %}
+    </div>
+
+    <aside class="panel-bimo">
+<div class="bimo-avatar">
+    <img
+        id="bimoOrganizacional"
+        class="bimo-personaje"
+        src="{{ url_for('static', filename='img/bimo/bimo_calma.png') }}"
+        alt="Bimo, compañero de bienestar emocional">
+
+    <div class="visor-ojos">
+        <div class="ojo"></div>
+        <div class="ojo"></div>
+    </div>
+</div>
+        <h2>¡Hola! Soy Bimo</h2>
+        <p>El bienestar de las personas es fundamental para construir equipos saludables.</p>
 
 
-            <p>
-                <a href="{{ url_for('logout') }}">Cerrar sesión</a>
-            </p>
+
+<div class="mensaje-bimo">
+    <div class="bimo-seccion">
+        <strong>📊 Situación del bienestar</strong>
+        <p>{{ bimo_bienestar }}</p>
+    </div>
+
+    <div class="bimo-seccion">
+        <strong>📈 Evolución</strong>
+        <p>{{ bimo_tendencia }}</p>
+    </div>
+
+    <div class="bimo-seccion">
+        <strong>👥 Participación</strong>
+        <p>{{ bimo_participacion }}</p>
+    </div>
+
+    <div class="bimo-seccion bimo-recomendacion">
+        <strong>💡 Recomendación de Bimo</strong>
+        <p>{{ bimo_recomendacion }}</p>
+    </div>
+</div>
+
+
+
+        <div class="privacidad-bimo">
+            🔒 Información presentada de forma agregada y protegida.
+        </div>
+    </aside>
+
+<p>
+    <a href="{{ url_for('logout') }}">Cerrar sesión</a>
+</p>
         </div>
 
 <style>
@@ -4106,6 +6466,77 @@ a:hover {
         flex: 1;
         padding: 11px 7px;
         font-size: 12px;
+    }
+}
+/* Distribución del panel organizacional */
+.contenedor {
+    max-width: 1420px;
+}
+
+.zona-dashboard {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: 24px;
+    align-items: start;
+}
+
+.contenido-dashboard {
+    min-width: 0;
+}
+
+.panel-bimo {
+    background: linear-gradient(160deg, #e8f5ff, #f1edff);
+    border: 1px solid #dce8fa;
+    border-radius: 22px;
+    padding: 25px 20px;
+    text-align: center;
+    margin-top: 25px;
+    position: sticky;
+    top: 20px;
+    box-shadow: 0 8px 25px rgba(55,83,130,.08);
+}
+
+.bimo-avatar {
+    margin-bottom: 12px;
+}
+
+.bimo-avatar img {
+    width: 145px;
+    height: 145px;
+    object-fit: contain;
+    display: block;
+    margin: auto;
+}
+
+.panel-bimo h2 {
+    color: #31558b;
+    font-size: 22px;
+}
+
+.panel-bimo p {
+    color: #64748b;
+    line-height: 1.6;
+}
+
+.mensaje-bimo,
+.privacidad-bimo {
+    background: rgba(255,255,255,.8);
+    padding: 15px;
+    border-radius: 14px;
+    margin-top: 18px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #52698d;
+}
+
+@media (max-width: 900px) {
+    .zona-dashboard {
+        grid-template-columns: 1fr;
+    }
+
+    .panel-bimo {
+        position: static;
+        margin-top: 10px;
     }
 }
 </style>
@@ -4328,8 +6759,13 @@ window.addEventListener("resize", () => {
         distribucion=distribucion,
         mostrar_distribucion=mostrar_distribucion,
         tendencia_semanal=tendencia_semanal,
-        tendencia_mensual=tendencia_mensual
+        tendencia_mensual=tendencia_mensual,
+        bimo_bienestar=bimo_bienestar,
+        bimo_tendencia=bimo_tendencia,
+        bimo_participacion=bimo_participacion,
+        bimo_recomendacion=bimo_recomendacion
     )
+
 
 def detectar_patron_bienestar(registros):
     """
@@ -4405,9 +6841,14 @@ def inicio():
 
     mensaje = None
     consejo = None
+    seccion_activa = "inicio"
 
     if request.method == "POST":
 
+        accion = request.form.get("accion", "registro_bienestar")
+        seccion_activa = request.form.get("seccion_activa", "inicio")
+
+        if accion == "registro_bienestar":
             try:
                 puntuacion = int(request.form["puntuacion"])
                 emocion = request.form["emocion"]
@@ -4477,6 +6918,102 @@ def inicio():
                 mensaje = "No pudimos guardar el registro."
                 consejo = "Selecciona una puntuación y una emoción válidas."
 
+        elif accion == "agregar_miniobjetivo":
+            texto = request.form.get("texto_miniobjetivo", "").strip()
+            sugerido = request.form.get("sugerido") == "1"
+
+            if not texto or len(texto) > 160:
+                mensaje = "Escribe un objetivo de hasta 160 caracteres."
+            else:
+                nuevo_objetivo = Miniobjetivo(
+                    texto=texto,
+                    fecha=date.today(),
+                    completado=False,
+                    sugerido=sugerido,
+                    usuario_id=current_user.id
+                )
+
+                db.session.add(nuevo_objetivo)
+                db.session.commit()
+
+                if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+                    return jsonify(
+                        ok=True,
+                        id=nuevo_objetivo.id,
+                        texto=nuevo_objetivo.texto
+                    )
+
+                mensaje = "¡Tu miniobjetivo se agregó correctamente! 🌱"
+        elif accion == "alternar_miniobjetivo":
+            try:
+                objetivo_id = int(request.form.get("miniobjetivo_id"))
+
+                objetivo = Miniobjetivo.query.filter_by(
+                    id=objetivo_id,
+                    usuario_id=current_user.id,
+                    fecha=date.today()
+                ).first()
+
+                if not objetivo:
+                    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+                        return jsonify(ok=False, mensaje="No encontramos ese miniobjetivo."), 404
+
+                    mensaje = "No encontramos ese miniobjetivo."
+                else:
+                    objetivo.completado = not objetivo.completado
+                    db.session.commit()
+
+                    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+                        return jsonify(
+                            ok=True,
+                            id=objetivo.id,
+                            completado=objetivo.completado
+                        )
+
+                    mensaje = "¡Actualizaste tu miniobjetivo! 💙"
+
+            except (ValueError, TypeError):
+                db.session.rollback()
+
+                if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+                    return jsonify(ok=False, mensaje="No pudimos actualizar el miniobjetivo."), 400
+
+                mensaje = "No pudimos actualizar el miniobjetivo."
+
+        elif accion == "eliminar_miniobjetivo":
+            try:
+                objetivo_id = int(request.form.get("miniobjetivo_id"))
+
+                objetivo = Miniobjetivo.query.filter_by(
+                    id=objetivo_id,
+                    usuario_id=current_user.id,
+                    fecha=date.today()
+                ).first()
+
+                if not objetivo:
+                    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+                        return jsonify(ok=False, mensaje="No encontramos ese miniobjetivo."), 404
+
+                    mensaje = "No encontramos ese miniobjetivo."
+                else:
+                    db.session.delete(objetivo)
+                    db.session.commit()
+
+                    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+                        return jsonify(
+                            ok=True,
+                            id=objetivo_id
+                        )
+
+                    mensaje = "Miniobjetivo eliminado correctamente. 🌱"
+
+            except (ValueError, TypeError):
+                db.session.rollback()
+
+                if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+                    return jsonify(ok=False, mensaje="No pudimos eliminar el miniobjetivo."), 400
+
+                mensaje = "No pudimos eliminar el miniobjetivo."
     registros = RegistroBienestar.query.filter_by(
         usuario_id=current_user.id
     ).order_by(
@@ -4496,6 +7033,10 @@ def inicio():
 ).order_by(Factor.id).all()
     ultima_emocion = registros[0].emocion if registros else "calma"
     alerta_preventiva = detectar_patron_bienestar(registros)
+    miniobjetivos = Miniobjetivo.query.filter_by(
+        usuario_id=current_user.id,
+        fecha=date.today()
+    ).order_by(Miniobjetivo.id.asc()).all()
 
     return render_template_string(
     PAGINA,
@@ -4505,7 +7046,34 @@ def inicio():
     factores=factores,
     registros_factores=registros_factores,
     ultima_emocion=ultima_emocion,
-    alerta_preventiva=alerta_preventiva
+    alerta_preventiva=alerta_preventiva,
+    miniobjetivos=miniobjetivos,
+    seccion_activa=seccion_activa,
+    fecha_hoy=date.today().strftime("%d de %B de %Y").replace(
+    "January", "enero"
+).replace(
+    "February", "febrero"
+).replace(
+    "March", "marzo"
+).replace(
+    "April", "abril"
+).replace(
+    "May", "mayo"
+).replace(
+    "June", "junio"
+).replace(
+    "July", "julio"
+).replace(
+    "August", "agosto"
+).replace(
+    "September", "septiembre"
+).replace(
+    "October", "octubre"
+).replace(
+    "November", "noviembre"
+).replace(
+    "December", "diciembre"
+)
 )
 
 if __name__ == "__main__":
